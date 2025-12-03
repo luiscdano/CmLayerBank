@@ -1,0 +1,30 @@
+version: '3.9'
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    ports:
+      - "4000:4000"
+    environment:
+      - PORT=4000
+      - DATABASE_URL=postgres://cmlayer:cmlayer@db:5432/cmlayerbank
+      - REDIS_URL=redis://redis:6379
+      - JWT_SECRET=super-secure-secret
+    depends_on:
+      - db
+      - redis
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=cmlayer
+      - POSTGRES_PASSWORD=cmlayer
+      - POSTGRES_DB=cmlayerbank
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+  redis:
+    image: redis:7
+    restart: unless-stopped
+volumes:
+  pgdata:

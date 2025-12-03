@@ -1,0 +1,53 @@
+import path from 'node:path';
+import dotenv from 'dotenv';
+
+const envFile = process.env.NODE_ENV === 'test' ? '.env.test' : '.env';
+dotenv.config({ path: path.resolve(process.cwd(), envFile) });
+
+import express from 'express';
+import config from './infrastructure/config/config.js';
+import authRoutes from './app/routes/authRoutes.js';
+import { authenticate } from './app/middleware/authMiddleware.js';
+import accountRoutes from './app/routes/accountRoutes.js';
+import transactionRoutes from './app/routes/transactionRoutes.js';
+import goalRoutes from './app/routes/goalRoutes.js';
+import sharedGoalRoutes from './app/routes/sharedGoalRoutes.js';
+import splitPayRoutes from './app/routes/splitPayRoutes.js';
+import virtualBoxRoutes from './app/routes/virtualBoxRoutes.js';
+import creditScoreRoutes from './app/routes/creditScoreRoutes.js';
+import microloanRoutes from './app/routes/microloanRoutes.js';
+import layerShieldRoutes from './app/routes/layerShieldRoutes.js';
+import dashboardAiRoutes from './app/routes/dashboardAiRoutes.js';
+import simulatorRoutes from './app/routes/simulatorRoutes.js';
+import kycRoutes from './app/routes/kycRoutes.js';
+import cardRoutes from './app/routes/cardRoutes.js';
+import autoSavingsRoutes from './app/routes/autoSavingsRoutes.js';
+import interestRoutes from './app/routes/interestRoutes.js';
+
+const app = express();
+
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+app.use('/api/auth', authRoutes);
+app.use('/api/accounts', authenticate, accountRoutes);
+app.use('/api/transactions', authenticate, transactionRoutes);
+app.use('/api/goals', goalRoutes);
+app.use('/api/shared-goals', sharedGoalRoutes);
+app.use('/api/splitpay', splitPayRoutes);
+app.use('/api/virtual-boxes', virtualBoxRoutes);
+app.use('/api/credit', creditScoreRoutes);
+app.use('/api/microloans', microloanRoutes);
+app.use('/api/layershield', layerShieldRoutes);
+app.use('/api/dashboard-ai', dashboardAiRoutes);
+app.use('/api/simulators', simulatorRoutes);
+app.use('/api/kyc', kycRoutes);
+app.use('/api/cards', cardRoutes);
+app.use('/api/auto-savings', autoSavingsRoutes);
+app.use('/api/interest', interestRoutes);
+
+app.get('/api/health', (_req, res) => {
+  res.json({ status: 'ok', service: config.app.name });
+});
+
+export default app;

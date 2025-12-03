@@ -1,0 +1,48 @@
+name: Test
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  backend-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: cmlayer
+          POSTGRES_PASSWORD: cmlayer
+          POSTGRES_DB: cmlayerbank
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U cmlayer"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npm test
+        env:
+          DATABASE_URL: postgres://cmlayer:cmlayer@localhost:5432/cmlayerbank
+          DATABASE_SSL: "false"
+          REDIS_URL: redis://localhost:6379

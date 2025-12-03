@@ -1,0 +1,893 @@
+openapi: 3.0.3
+info:
+  title: CmLayerBank API
+  version: 0.1.0
+  description: |
+    Especificación inicial del API de CmLayerBank.
+servers:
+  - url: https://api.cmlayer.com/bank
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        email:
+          type: string
+    Account:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        type:
+          type: string
+        currency:
+          type: string
+        balance:
+          type: number
+    Transaction:
+      type: object
+      properties:
+        id: { type: string }
+        accountId: { type: string }
+        type: { type: string }
+        amount: { type: number }
+        description: { type: string }
+        balanceAfter: { type: number }
+        status: { type: string }
+        reference: { type: string }
+        createdAt: { type: string, format: date-time }
+    Goal:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        targetAmount: { type: number }
+        currentAmount: { type: number }
+        status: { type: string }
+    Card:
+      type: object
+      properties:
+        id: { type: string }
+        accountId: { type: string }
+        brand: { type: string }
+        type: { type: string }
+        last4: { type: string }
+        status: { type: string }
+    SavingsAutomation:
+      type: object
+      properties:
+        id: { type: string }
+        accountId: { type: string }
+        amount: { type: number }
+        frequency: { type: string }
+        status: { type: string }
+    DashboardSnapshot:
+      type: object
+      properties:
+        insights:
+          type: array
+          items: { type: string }
+        recommendations:
+          type: array
+          items: { type: string }
+        predicted_cashflow:
+          type: string
+    Microloan:
+      type: object
+      properties:
+        id: { type: string }
+        amount: { type: number }
+        status: { type: string }
+        interestRate: { type: number }
+        termMonths: { type: integer }
+    MicroloanPayment:
+      type: object
+      properties:
+        id: { type: string }
+        loanId: { type: string }
+        amount: { type: number }
+        status: { type: string }
+        dueDate: { type: string, format: date }
+    LayerShieldSettings:
+      type: object
+      properties:
+        ghostMode: { type: boolean }
+        hiddenAccounts:
+          type: array
+          items: { type: string }
+        privacyRules:
+          type: object
+        dynamicLocks:
+          type: object
+        biometricsPlaceholder: { type: boolean }
+
+security:
+  - bearerAuth: []
+paths:
+  /health:
+    get:
+      summary: Estado del API
+      responses:
+        '200':
+          description: API operativo
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+  /auth/register:
+    post:
+      summary: Registrar un usuario
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password]
+              properties:
+                name:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  format: password
+      responses:
+        '201':
+          description: Usuario registrado
+  /auth/login:
+    post:
+      summary: Iniciar sesión
+      responses:
+        '200':
+          description: Sesión iniciada
+  /auth/refresh:
+    post:
+      summary: Renovar tokens
+      responses:
+        '200':
+          description: Tokens renovados
+  /auth/me:
+    get:
+      summary: Obtener perfil
+      responses:
+        '200':
+          description: Perfil actual
+  /kyc/initiate:
+    post:
+      summary: Iniciar proceso KYC (OTP)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fullName, documentType, documentNumber]
+              properties:
+                fullName:
+                  type: string
+                documentType:
+                  type: string
+                documentNumber:
+                  type: string
+      responses:
+        '200':
+          description: KYC iniciado y OTP enviado
+  /kyc/verify:
+    post:
+      summary: Verificar OTP de KYC
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [otp]
+              properties:
+                otp:
+                  type: string
+      responses:
+        '200':
+          description: KYC aprobado
+  /kyc/status:
+    get:
+      summary: Estado KYC del usuario
+      responses:
+        '200':
+          description: Estado devuelto
+  /accounts:
+    get:
+      summary: Listar cuentas del usuario autenticado
+      responses:
+        '200':
+          description: Listado de cuentas
+    post:
+      summary: Crear nueva cuenta bancaria
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+          type: object
+          required: [name]
+          properties:
+            name:
+              type: string
+            type:
+              type: string
+              enum: [checking, savings, goal]
+            currency:
+              type: string
+              enum: [DOP, USD]
+      responses:
+        '201':
+          description: Cuenta creada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+  /accounts/{accountId}:
+    parameters:
+      - name: accountId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      summary: Detalle de una cuenta
+      responses:
+        '200':
+          description: Cuenta encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+  /accounts/{accountId}/subaccounts:
+    parameters:
+      - name: accountId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      summary: Listar subcuentas
+      responses:
+        '200':
+          description: Subcuentas devueltas
+    post:
+      summary: Crear subcuenta
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                goalAmount:
+                  type: number
+      responses:
+        '201':
+          description: Subcuenta creada
+  /accounts/{accountId}/transactions:
+    parameters:
+      - name: accountId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      summary: Listar transacciones
+      responses:
+        '200':
+          description: Transacciones devueltas
+    post:
+      summary: Registrar transacción (depósito/retiro)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type, amount]
+              properties:
+                type:
+                  type: string
+                  enum: [deposit, withdraw]
+                amount:
+                  type: number
+                description:
+                  type: string
+                subaccountId:
+                  type: string
+      responses:
+        '201':
+          description: Transacción creada
+  /transactions:
+    get:
+      summary: Historial de transacciones (ledger)
+      parameters:
+        - name: accountId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            maximum: 500
+      responses:
+        '200':
+          description: Historial devuelto
+  /transactions/deposit:
+    post:
+      summary: Registrar depósito
+      responses:
+        '201':
+          description: Depósito aplicado
+  /transactions/withdraw:
+    post:
+      summary: Registrar retiro
+      responses:
+        '201':
+          description: Retiro aplicado
+  /transactions/transfer:
+    post:
+      summary: Transferencia entre cuentas del usuario
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fromAccountId, toAccountId, amount]
+              properties:
+                fromAccountId: { type: string }
+                toAccountId: { type: string }
+                amount: { type: number }
+                description: { type: string }
+      responses:
+        '201':
+          description: Transferencia aplicada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  debit:
+                    type: object
+                    properties:
+                      accountId: { type: string }
+                      amount: { type: number }
+                  credit:
+                    type: object
+                    properties:
+                      accountId: { type: string }
+                      amount: { type: number }
+  /transactions/reverse:
+    post:
+      summary: Reversar una transacción
+      responses:
+        '201':
+          description: Reverso registrado
+  /cards:
+    get:
+      summary: Listar tarjetas del usuario
+      responses:
+        '200':
+          description: Tarjetas devueltas
+    post:
+      summary: Emitir tarjeta ligada a una cuenta
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [accountId]
+              properties:
+                accountId:
+                  type: string
+                type:
+                  type: string
+                  enum: [debit, credit]
+                brand:
+                  type: string
+      responses:
+        '201':
+          description: Tarjeta creada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Card'
+  /cards/{cardId}/status:
+    patch:
+      summary: Actualizar estado de la tarjeta
+      responses:
+        '200':
+          description: Tarjeta actualizada
+  /auto-savings:
+    get:
+      summary: Listar reglas de ahorro automático
+      responses:
+        '200':
+          description: Reglas devueltas
+    post:
+      summary: Crear regla de ahorro automático
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [accountId, amount, frequency]
+              properties:
+                accountId: { type: string }
+                amount: { type: number }
+                frequency: { type: string, enum: [weekly, monthly] }
+      responses:
+        '201':
+          description: Regla creada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavingsAutomation'
+  /auto-savings/{automationId}/toggle:
+    post:
+      summary: Activar/pausar regla
+      responses:
+        '200':
+          description: Estado actualizado
+  /auto-savings/{automationId}/run:
+    post:
+      summary: Ejecutar regla (aplica depósito)
+      responses:
+        '200':
+          description: Depósito aplicado
+  /interest/{accountId}/simulate:
+    post:
+      summary: Simular interés dinámico AI
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                hasRecurrentPayments: { type: boolean }
+                hasCardUsage: { type: boolean }
+      responses:
+        '200':
+          description: Proyección devuelta
+  /interest/{accountId}/apply:
+    post:
+      summary: Aplicar interés mensual AI
+      responses:
+        '201':
+          description: Interés acreditado
+  /dashboard-ai:
+    get:
+      summary: Obtener snapshot más reciente del dashboard IA
+      responses:
+        '200':
+          description: Snapshot devuelto
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardSnapshot'
+    post:
+      summary: Regenerar snapshot IA
+      responses:
+        '200':
+          description: Snapshot generado
+  /credit/score:
+    get:
+      summary: Consultar score CmLayer
+      responses:
+        '200':
+          description: Score devuelto
+    post:
+      summary: Recalcular score con factores
+      responses:
+        '200':
+          description: Score actualizado
+  /microloans:
+    get:
+      summary: Listar microcréditos
+      responses:
+        '200':
+          description: Créditos devueltos
+    post:
+      summary: Solicitar microcrédito
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount]
+              properties:
+                amount: { type: number }
+                termMonths: { type: integer, minimum: 3, maximum: 24 }
+                purpose: { type: string }
+      responses:
+        '201':
+          description: Solicitud creada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Microloan'
+  /microloans/{loanId}/evaluate:
+    post:
+      summary: Evaluar microcrédito
+      responses:
+        '200':
+          description: Estado actualizado
+  /microloans/{loanId}/disburse:
+    post:
+      summary: Desembolsar microcrédito a cuenta
+      responses:
+        '200':
+          description: Desembolso registrado
+  /microloans/payments/{paymentId}:
+    post:
+      summary: Pagar cuota de microcrédito
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [accountId]
+              properties:
+                accountId: { type: string }
+      responses:
+        '200':
+          description: Pago aplicado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  payment:
+                    $ref: '#/components/schemas/MicroloanPayment'
+  /layershield:
+    get:
+      summary: Obtener configuración LayerShield
+      responses:
+        '200':
+          description: Configuración y eventos
+    post:
+      summary: Actualizar configuración LayerShield
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LayerShieldSettings'
+      responses:
+        '200':
+          description: Configuración actualizada
+  /layershield/ghost-mode:
+    post:
+      summary: Activar/desactivar Modo Fantasma
+      responses:
+        '200':
+          description: Estado actualizado
+  /simulators/loan:
+    post:
+      summary: Simulador de préstamo
+      responses:
+        '200':
+          description: Simulación devuelta
+  /simulators/saving:
+    post:
+      summary: Simulador de ahorro
+      responses:
+        '200':
+          description: Simulación devuelta
+  /simulators/investment:
+    post:
+      summary: Simulador de inversión
+      responses:
+        '200':
+          description: Simulación devuelta
+  /virtual-boxes:
+    get:
+      summary: Listar cajas virtuales
+      responses:
+        '200':
+          description: Cajas devueltas
+    post:
+      summary: Crear caja virtual
+      responses:
+        '201':
+          description: Caja creada
+  /virtual-boxes/{boxId}:
+    get:
+      summary: Detalle de caja virtual
+      responses:
+        '200':
+          description: Caja devuelta
+  /virtual-boxes/{boxId}/members:
+    post:
+      summary: Agregar miembro a caja
+      responses:
+        '201':
+          description: Miembro agregado
+  /virtual-boxes/{boxId}/transactions:
+    post:
+      summary: Proponer transacción en caja
+      responses:
+        '201':
+          description: Transacción creada
+  /virtual-boxes/{boxId}/transactions/{transactionId}/approve:
+    post:
+      summary: Aprobar transacción multisig
+      responses:
+        '200':
+          description: Transacción actualizada
+  /goals:
+    get:
+      summary: Listar metas de ahorro
+      responses:
+        '200':
+          description: Metas devueltas
+    post:
+      summary: Crear meta con IA
+      responses:
+        '201':
+          description: Meta creada
+  /goals/{goalId}:
+    parameters:
+      - name: goalId
+        in: path
+        required: true
+        schema:
+          type: string
+    put:
+      summary: Actualizar meta
+      responses:
+        '200':
+          description: Meta actualizada
+  /goals/{goalId}/contribute:
+    post:
+      summary: Registrar aporte manual
+      responses:
+        '200':
+          description: Aporte reflejado
+  /goals/{goalId}/power-save:
+    post:
+      summary: Activar/desactivar Power Save Mode
+      responses:
+        '200':
+          description: Configuración actualizada
+  /goals/{goalId}/power-save/simulate:
+    post:
+      summary: Simular aporte por Power Save Mode
+      responses:
+        '200':
+          description: Contribución calculada
+  /shared-goals:
+    get:
+      summary: Listar metas compartidas del usuario
+      responses:
+        '200':
+          description: Metas compartidas
+    post:
+      summary: Crear meta compartida (admin)
+      responses:
+        '201':
+          description: Meta compartida creada
+  /shared-goals/{goalId}:
+    parameters:
+      - name: goalId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      summary: Detalle de meta compartida
+      responses:
+        '200':
+          description: Meta retornada
+  /shared-goals/{goalId}/members:
+    post:
+      summary: Invitar/agregar miembro
+      responses:
+        '201':
+          description: Miembro añadido
+  /shared-goals/{goalId}/contributions:
+    post:
+      summary: Registrar aporte (integra ledger)
+      responses:
+        '201':
+          description: Aporte creado
+  /shared-goals/{goalId}/messages:
+    post:
+      summary: Enviar mensaje al grupo
+      responses:
+        '201':
+          description: Mensaje publicado
+  /shared-goals/{goalId}/autosave:
+    post:
+      summary: Configurar autosave grupal
+      responses:
+        '200':
+          description: Autosave actualizado
+  /shared-goals/{goalId}/power-save:
+    post:
+      summary: Configurar Power Save grupal
+      responses:
+        '200':
+          description: Configuración guardada
+  /splitpay:
+    get:
+      summary: Listar grupos SplitPay
+      responses:
+        '200':
+          description: Grupos devueltos
+    post:
+      summary: Crear grupo SplitPay
+      responses:
+        '201':
+          description: Grupo creado
+  /splitpay/{groupId}:
+    get:
+      summary: Detalle del grupo
+      responses:
+        '200':
+          description: Grupo y miembros
+  /splitpay/{groupId}/members:
+    post:
+      summary: Agregar miembro al grupo
+      responses:
+        '201':
+          description: Miembro agregado
+  /splitpay/{groupId}/expenses:
+    post:
+      summary: Registrar gasto y dividirlo
+      responses:
+        '201':
+          description: Asignaciones creadas
+  /virtual-boxes:
+    get:
+      summary: Listar cajas virtuales
+      responses:
+        '200':
+          description: Cajas devueltas
+    post:
+      summary: Crear caja virtual
+      responses:
+        '201':
+          description: Caja creada
+  /virtual-boxes/{boxId}:
+    get:
+      summary: Detalle de caja
+      responses:
+        '200':
+          description: Caja con miembros
+  /virtual-boxes/{boxId}/members:
+    post:
+      summary: Añadir miembro/multifirma
+      responses:
+        '201':
+          description: Miembro añadido
+  /virtual-boxes/{boxId}/transactions:
+    post:
+      summary: Proponer movimiento interno
+      responses:
+        '201':
+          description: Transacción registrada
+  /virtual-boxes/{boxId}/transactions/{transactionId}/approve:
+    post:
+      summary: Aprobar transacción multi-firma
+      responses:
+        '200':
+          description: Estado actualizado
+  /credit/score:
+    get:
+      summary: Obtener CmLayerScore
+      responses:
+        '200':
+          description: Score actual
+    post:
+      summary: Actualizar factores del score
+      responses:
+        '200':
+          description: Score recalculado
+  /microloans:
+    get:
+      summary: Listar microcréditos del usuario
+      responses:
+        '200':
+          description: Préstamos devueltos
+    post:
+      summary: Solicitar microcrédito
+      responses:
+        '201':
+          description: Solicitud registrada
+  /microloans/{loanId}/evaluate:
+    post:
+      summary: Evaluar préstamo basado en score
+      responses:
+        '200':
+          description: Estado actualizado
+  /microloans/{loanId}/disburse:
+    post:
+      summary: Desembolsar préstamo aprobado
+      responses:
+        '200':
+          description: Desembolso completado
+  /microloans/payments/{paymentId}:
+    post:
+      summary: Pagar cuota del microcrédito
+      responses:
+        '200':
+          description: Pago aplicado
+  /layershield:
+    get:
+      summary: Obtener configuración LayerShield
+      responses:
+        '200':
+          description: Configuración actual
+    post:
+      summary: Actualizar reglas de privacidad
+      responses:
+        '200':
+          description: Configuración guardada
+  /layershield/ghost-mode:
+    post:
+      summary: Activar/desactivar modo fantasma
+      responses:
+        '200':
+          description: Estado actualizado
+  /dashboard-ai:
+    get:
+      summary: Obtener snapshot de IA del dashboard
+      responses:
+        '200':
+          description: Datos AI devueltos
+    post:
+      summary: Regenerar insights IA
+      responses:
+        '200':
+          description: Snapshot generado
+  /simulators/loan:
+    post:
+      summary: Simular préstamo (tablás francesa y alemana)
+      responses:
+        '200':
+          description: Resultado del simulador
+  /simulators/saving:
+    post:
+      summary: Simular ahorro
+      responses:
+        '200':
+          description: Resultado del simulador
+  /simulators/investment:
+    post:
+      summary: Simular inversión
+      responses:
+        '200':
+          description: Resultado del simulador

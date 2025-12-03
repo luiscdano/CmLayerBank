@@ -1,0 +1,6 @@
+# Decisión: Módulo de Metas Compartidas
+
+- **Dominio colaborativo**: `shared_goals` representa metas grupales con owner + miembros en `shared_goal_members`, respetando roles `admin`, `contributor` y `viewer`. Cada acción valida el rol utilizando un mapa de prioridad para garantizar permisos avanzados.
+- **Ledger integrado**: cuando una meta tiene `account_id`, cada aporte dispara `transactionService.deposit` hacia la cuenta del owner y persiste la referencia del movimiento en `shared_goal_contributions` (`ledger_transaction_id`, `reference`, `metadata`). Así mantenemos trazabilidad bancaria y balances sincronizados.
+- **Power Save / Autosave grupal**: configuraciones se almacenan en `shared_goals` y `shared_goal_autosaves`, permitiendo habilitar/deshabilitar aportes automáticos y redondeos colectivos. Los eventos y ajustes quedan registrados con metadatos JSONB para auditorías.
+- **Comunicación integrada**: `shared_goal_messages` ofrece un espacio ligero de chat para coordinar aportes, mientras que `shared_goal_contributions` captura notas en cada aporte. El API expone endpoints RESTful documentados en OpenAPI para crear metas, invitar miembros, aportar, chatear y administrar autosave/power save desde el dashboard.
