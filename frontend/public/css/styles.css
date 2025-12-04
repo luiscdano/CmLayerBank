@@ -178,6 +178,36 @@ input:focus {
   gap: 10px;
 }
 
+.tabs {
+  display: flex;
+  gap: 6px;
+  margin: 10px 0 16px 0;
+  flex-wrap: wrap;
+}
+
+.tab {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.03);
+  color: #eaf1ff;
+  padding: 10px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 120ms ease;
+}
+
+.tab.active {
+  border-color: rgba(0, 139, 255, 0.5);
+  box-shadow: 0 8px 20px rgba(0, 139, 255, 0.25);
+}
+
+.tab.ghost {
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.tab-spacer {
+  flex: 1;
+}
+
 .metric .label {
   margin: 0;
   color: #9bb3d8;

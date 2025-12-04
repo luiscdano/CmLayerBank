@@ -1,13 +1,17 @@
 const app = document.getElementById('app');
 const API_BASE = window.API_BASE || '';
 
+const VIEWS = ['home', 'dashboard', 'transferencias', 'ahorros', 'cajas', 'configuracion', 'modo-fantasma'];
+
 const state = {
   session: null,
+  view: 'home',
   data: {
     accounts: [],
     dashboard: null,
     goals: [],
-    cards: []
+    cards: [],
+    layershield: null
   }
 };
 
@@ -62,13 +66,14 @@ const loginOrRegister = async (email, password) => {
 };
 
 const loadData = async () => {
-  const [accounts, dashboard, goals, cards] = await Promise.all([
+  const [accounts, dashboard, goals, cards, layershield] = await Promise.all([
     api('/api/accounts').catch(() => []),
     api('/api/dashboard-ai').catch(() => null),
     api('/api/goals').catch(() => []),
-    api('/api/cards').catch(() => [])
+    api('/api/cards').catch(() => []),
+    api('/api/layershield').catch(() => null)
   ]);
-  state.data = { accounts, dashboard, goals, cards };
+  state.data = { accounts, dashboard, goals, cards, layershield };
 };
 
 const renderStatus = (message) => {
@@ -139,7 +144,7 @@ const renderLogin = () => {
       localStorage.setItem('cmlayer_token', state.session.token);
       localStorage.setItem('cmlayer_user', JSON.stringify(state.session.user));
       await loadData();
-      renderDashboard();
+      renderShell();
     } catch (error) {
       alert(error.message || 'No se pudo iniciar sesión');
       loginBtn.disabled = false;
@@ -148,7 +153,55 @@ const renderLogin = () => {
   });
 };
 
-const renderDashboard = () => {
+const renderNav = () => {
+  return `
+    <nav class="tabs">
+      ${VIEWS.map(
+        (view) => `
+          <button class="tab ${state.view === view ? 'active' : ''}" data-view="${view}">
+            ${view.replace('-', ' ')}
+          </button>
+        `
+      ).join('')}
+      <div class="tab-spacer"></div>
+      <button class="tab ghost" id="logout-btn">Salir</button>
+    </nav>
+  `;
+};
+
+const renderHome = () => {
+  const accounts = state.data.accounts || [];
+  return `
+    <section class="grid two">
+      <div class="card">
+        <p class="tag">Resumen</p>
+        <h3>Bienvenido, ${state.session.user.name || 'Cliente'}</h3>
+        <p class="subhead">${state.session.user.email}</p>
+        <ul class="bullets">
+          <li>Interés dinámico activo</li>
+          <li>Transferencias internas en segundos</li>
+          <li>Seguridad LayerShield™</li>
+        </ul>
+      </div>
+      <div class="card">
+        <p class="tag">Cuentas</p>
+        ${accounts
+          .map(
+            (acc) => `
+              <div class="metric">
+                <p class="label">${acc.name}</p>
+                <p class="value">${formatCurrency(acc.balance, acc.currency || 'DOP')}</p>
+                <p class="pill">${acc.type}</p>
+              </div>
+            `
+          )
+          .join('') || '<p class="muted">Sin cuentas aún.</p>'}
+      </div>
+    </section>
+  `;
+};
+
+const renderDashboardView = () => {
   const accounts = state.data.accounts || [];
   const dashboard = state.data.dashboard;
   const goals = state.data.goals || [];
@@ -162,91 +215,210 @@ const renderDashboard = () => {
     currency: acc.currency || 'DOP'
   }));
 
+  return `
+    <section class="grid balances">
+      ${balances
+        .map(
+          (item) => `
+        <div class="card metric">
+          <p class="label">${item.label}</p>
+          <p class="value">${formatCurrency(item.amount, item.currency)}</p>
+          <p class="pill">Tasa dinámica activa</p>
+        </div>
+      `
+        )
+        .join('')}
+      <div class="card metric accent">
+        <p class="label">Tarjetas</p>
+        <p class="value">${cards.length} activa(s)</p>
+        <p class="pill">CmLayer VISA</p>
+      </div>
+    </section>
+
+    <section class="grid two">
+      <div class="card">
+        <div class="section-header">
+          <p class="tag">AI Insights</p>
+          <span class="dot"></span>
+        </div>
+        <ul class="insights">
+          ${insights.map((insight) => `<li>${insight}</li>`).join('')}
+          ${recommendations
+            .map((rec) => `<li class="recommendation">Recomendación: ${rec}</li>`)
+            .join('')}
+        </ul>
+      </div>
+      <div class="card">
+        <div class="section-header">
+          <p class="tag">Metas</p>
+        </div>
+        <div class="goals">
+          ${
+            goals.length === 0
+              ? '<p class="muted">Aún no tienes metas. Crea una desde el app móvil o API.</p>'
+              : goals
+                  .map(
+                    (goal) => `
+              <div class="goal">
+                <div class="goal-head">
+                  <p>${goal.name}</p>
+                  <p class="goal-amount">${formatCurrency(goal.currentAmount)}</p>
+                </div>
+                <div class="progress">
+                  <div class="bar" style="width:${Math.min(
+                    100,
+                    Math.round((goal.currentAmount / goal.targetAmount) * 100)
+                  )}%;"></div>
+                </div>
+                <p class="goal-progress">${formatCurrency(goal.targetAmount)} meta</p>
+              </div>
+            `
+                  )
+                  .join('')
+          }
+        </div>
+      </div>
+    </section>
+
+    <section class="actions">
+      <button class="chip primary" id="action-transfer">↗ Transferir</button>
+      <button class="chip secondary" id="action-deposit">⬤ Depositar</button>
+      <button class="chip ghost" id="action-ghost">👻 Modo Fantasma</button>
+    </section>
+  `;
+};
+
+const renderTransferencias = () => {
+  const accounts = state.data.accounts || [];
+  const options = accounts.map((acc) => `<option value="${acc.id}">${acc.name} (${formatCurrency(acc.balance)})</option>`).join('');
+  return `
+    <section class="card">
+      <p class="tag">Transferencias internas</p>
+      <form id="transfer-form" class="form grid">
+        <label>Cuenta origen
+          <select name="fromAccountId" required>${options}</select>
+        </label>
+        <label>Cuenta destino
+          <select name="toAccountId" required>${options}</select>
+        </label>
+        <label>Monto
+          <input type="number" step="0.01" name="amount" required />
+        </label>
+        <label>Descripción
+          <input type="text" name="description" placeholder="Motivo" />
+        </label>
+        <button class="btn primary" type="submit">Transferir</button>
+      </form>
+    </section>
+  `;
+};
+
+const renderAhorros = () => {
+  const goals = state.data.goals || [];
+  return `
+    <section class="card">
+      <p class="tag">Metas de ahorro</p>
+      ${
+        goals.length
+          ? goals
+              .map(
+                (g) => `
+              <div class="goal">
+                <div class="goal-head">
+                  <p>${g.name}</p>
+                  <p class="goal-amount">${formatCurrency(g.currentAmount)}</p>
+                </div>
+                <div class="progress">
+                  <div class="bar" style="width:${Math.min(
+                    100,
+                    Math.round((g.currentAmount / g.targetAmount) * 100)
+                  )}%;"></div>
+                </div>
+                <p class="goal-progress">${formatCurrency(g.targetAmount)} meta</p>
+              </div>
+            `
+              )
+              .join('')
+          : '<p class="muted">Sin metas aún.</p>'
+      }
+    </section>
+  `;
+};
+
+const renderCajas = () => `
+  <section class="card">
+    <p class="tag">Cajas virtuales</p>
+    <p class="muted">Próximamente UI web. Puedes operar vía API /api/virtual-boxes.</p>
+  </section>
+`;
+
+const renderConfiguracion = () => {
+  const ls = state.data.layershield?.settings;
+  return `
+    <section class="card">
+      <p class="tag">Seguridad LayerShield™</p>
+      ${
+        ls
+          ? `<p>Ghost mode: <strong>${ls.ghostMode ? 'Activo' : 'Inactivo'}</strong></p>`
+          : '<p class="muted">No se pudo cargar LayerShield.</p>'
+      }
+      <p class="muted">Configura detalles avanzados por API /api/layershield.</p>
+    </section>
+  `;
+};
+
+const renderModoFantasma = () => `
+  <section class="card">
+    <p class="tag">Modo Fantasma</p>
+    <p class="muted">Pronto podrás activarlo desde la web. Mientras, usa POST /api/layershield/ghost-mode.</p>
+  </section>
+`;
+
+const renderViewContent = () => {
+  switch (state.view) {
+    case 'home':
+      return renderHome();
+    case 'dashboard':
+      return renderDashboardView();
+    case 'transferencias':
+      return renderTransferencias();
+    case 'ahorros':
+      return renderAhorros();
+    case 'cajas':
+      return renderCajas();
+    case 'configuracion':
+      return renderConfiguracion();
+    case 'modo-fantasma':
+      return renderModoFantasma();
+    default:
+      return renderHome();
+  }
+};
+
+const renderShell = () => {
   app.innerHTML = `
     <div class="shell">
       <header class="topbar">
         <div>
-          <p class="eyebrow">Dashboard IA</p>
-          <h2>Hola, ${state.session.user.name || 'Cliente'}</h2>
+          <p class="eyebrow">CmLayerBank</p>
+          <h2>${state.view === 'home' ? 'Bienvenido' : state.view}</h2>
           <p class="subhead">${state.session.user.email}</p>
         </div>
         <div class="top-actions">
-          <button class="btn ghost" id="logout-btn">Salir</button>
-          <button class="btn primary" id="refresh-btn">Refrescar IA</button>
+          <button class="btn primary" id="refresh-btn">Refrescar datos</button>
         </div>
       </header>
-
-      <section class="grid balances">
-        ${balances
-          .map(
-            (item) => `
-          <div class="card metric">
-            <p class="label">${item.label}</p>
-            <p class="value">${formatCurrency(item.amount, item.currency)}</p>
-            <p class="pill">Tasa dinámica activa</p>
-          </div>
-        `
-          )
-          .join('')}
-        <div class="card metric accent">
-          <p class="label">Tarjetas</p>
-          <p class="value">${cards.length} activa(s)</p>
-          <p class="pill">CmLayer VISA</p>
-        </div>
-      </section>
-
-      <section class="grid two">
-        <div class="card">
-          <div class="section-header">
-            <p class="tag">AI Insights</p>
-            <span class="dot"></span>
-          </div>
-          <ul class="insights">
-            ${insights.map((insight) => `<li>${insight}</li>`).join('')}
-            ${recommendations
-              .map((rec) => `<li class="recommendation">Recomendación: ${rec}</li>`)
-              .join('')}
-          </ul>
-        </div>
-        <div class="card">
-          <div class="section-header">
-            <p class="tag">Metas</p>
-          </div>
-          <div class="goals">
-            ${
-              goals.length === 0
-                ? '<p class="muted">Aún no tienes metas. Crea una desde el app móvil o API.</p>'
-                : goals
-                    .map(
-                      (goal) => `
-                <div class="goal">
-                  <div class="goal-head">
-                    <p>${goal.name}</p>
-                    <p class="goal-amount">${formatCurrency(goal.currentAmount)}</p>
-                  </div>
-                  <div class="progress">
-                    <div class="bar" style="width:${Math.min(
-                      100,
-                      Math.round((goal.currentAmount / goal.targetAmount) * 100)
-                    )}%;"></div>
-                  </div>
-                  <p class="goal-progress">${formatCurrency(goal.targetAmount)} meta</p>
-                </div>
-              `
-                    )
-                    .join('')
-            }
-          </div>
-        </div>
-      </section>
-
-      <section class="actions">
-        <button class="chip primary" id="action-transfer">↗ Transferir</button>
-        <button class="chip secondary" id="action-deposit">⬤ Depositar</button>
-        <button class="chip ghost" id="action-ghost">👻 Modo Fantasma</button>
-      </section>
+      ${renderNav()}
+      ${renderViewContent()}
     </div>
   `;
+
+  document.querySelectorAll('.tab[data-view]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.view = btn.dataset.view;
+      renderShell();
+    });
+  });
 
   document.getElementById('logout-btn').addEventListener('click', () => {
     localStorage.removeItem('cmlayer_token');
@@ -256,26 +428,40 @@ const renderDashboard = () => {
   });
 
   document.getElementById('refresh-btn').addEventListener('click', async () => {
-    renderStatus('Actualizando datos de IA...');
+    renderStatus('Actualizando datos...');
     try {
-      state.data.dashboard = await api('/api/dashboard-ai', { method: 'POST' });
       await loadData();
-      renderDashboard();
+      renderShell();
     } catch (error) {
-      alert(error.message || 'No se pudo refrescar IA');
-      renderDashboard();
+      alert(error.message || 'No se pudo refrescar datos');
+      renderShell();
     }
   });
 
-  document.getElementById('action-transfer').addEventListener('click', () => {
-    alert('Transferencias disponibles pronto en la web. Usa la API para operar ya.');
-  });
-  document.getElementById('action-deposit').addEventListener('click', () => {
-    alert('Deposita vía API /accounts/{id}/transactions (deposit).');
-  });
-  document.getElementById('action-ghost').addEventListener('click', () => {
-    alert('Modo Fantasma pronto en la web. Configúralo por API /layershield.');
-  });
+  const transferForm = document.getElementById('transfer-form');
+  if (transferForm) {
+    transferForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const formData = new FormData(transferForm);
+      const payload = {
+        fromAccountId: formData.get('fromAccountId'),
+        toAccountId: formData.get('toAccountId'),
+        amount: Number(formData.get('amount')),
+        description: formData.get('description')
+      };
+      try {
+        await api('/api/transactions/transfer', {
+          method: 'POST',
+          body: JSON.stringify(payload)
+        });
+        alert('Transferencia realizada');
+        await loadData();
+        renderShell();
+      } catch (error) {
+        alert(error.message || 'Error en transferencia');
+      }
+    });
+  }
 };
 
 const hydrateSession = async () => {
@@ -285,7 +471,7 @@ const hydrateSession = async () => {
     state.session = { token, user: JSON.parse(user) };
     try {
       await loadData();
-      renderDashboard();
+      renderShell();
       return;
     } catch {
       localStorage.removeItem('cmlayer_token');
