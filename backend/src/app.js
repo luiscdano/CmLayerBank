@@ -5,6 +5,7 @@ const envFile = process.env.NODE_ENV === 'test' ? '.env.test' : '.env';
 dotenv.config({ path: path.resolve(process.cwd(), envFile) });
 
 import express from 'express';
+import cors from 'cors';
 import config from './infrastructure/config/config.js';
 import authRoutes from './app/routes/authRoutes.js';
 import { authenticate } from './app/middleware/authMiddleware.js';
@@ -25,6 +26,21 @@ import autoSavingsRoutes from './app/routes/autoSavingsRoutes.js';
 import interestRoutes from './app/routes/interestRoutes.js';
 
 const app = express();
+
+const allowedOrigins = [
+  'https://cmlayerbank.com',
+  'https://www.cmlayerbank.com',
+  'https://luiscdano.github.io'
+];
+
+app.use(
+  cors({
+    origin: allowedOrigins,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+    credentials: false
+  })
+);
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
