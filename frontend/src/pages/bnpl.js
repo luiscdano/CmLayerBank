@@ -1,4 +1,17 @@
-const breakdownCard = (orders = []) => {
+const fmt = (val) => `RD$ ${Number(val || 0).toFixed(2)}`;
+
+const summarize = (order, aiRate) => {
+  const installmentTotal = (order.installments || []).reduce(
+    (acc, i) => acc + Number(i.amount || 0),
+    0
+  );
+  const rate = aiRate?.annualRate || null;
+  const estimatedFee = rate ? Number(((order.amount || 0) * (rate / 12)).toFixed(2)) : 0;
+  const total = Number((installmentTotal + estimatedFee).toFixed(2));
+  return { installmentTotal, rate, estimatedFee, total };
+};
+
+const breakdownCard = (orders = [], aiRate) => {
   if (!orders.length) {
     return `
       <div class="card highlight">
@@ -8,9 +21,22 @@ const breakdownCard = (orders = []) => {
     `;
   }
   const latest = orders[0];
+  const summary = summarize(latest, aiRate);
   return `
     <div class="card highlight">
       <p class="tag">Desglose transparente</p>
+      <div class="grid two">
+        <div>
+          <p class="muted">Monto</p>
+          <p class="label">${fmt(latest.amount)} · ${latest.installments?.length || 0} cuotas</p>
+          <p class="muted">Total cuotas: ${fmt(summary.installmentTotal)}</p>
+        </div>
+        <div>
+          <p class="muted">IA Rate aplicada</p>
+          <p class="label">${summary.rate ? `${(summary.rate * 100).toFixed(2)}%` : 'Pendiente'}</p>
+          <p class="muted">Fee estimado: ${fmt(summary.estimatedFee)}</p>
+        </div>
+      </div>
       <ul class="bullets">
         ${(latest.installments || [])
           .map(
@@ -20,7 +46,8 @@ const breakdownCard = (orders = []) => {
               )} (${i.status})</li>`
           )
           .join('')}
-        <li class="muted">Impacto en score: puntualidad mejora CmLayerScore™</li>
+        <li class="muted">Impacto en score: <span class="positive">paga a tiempo (+5)</span> · <span class="negative">atrasos (-8)</span></li>
+        <li class="muted">Total estimado con fee: ${fmt(summary.total)}</li>
       </ul>
     </div>
   `;
@@ -58,6 +85,7 @@ const timeline = () => `
 export const BnplPage = (state = {}) => {
   const orders = state.bnplOrders || [];
   const merchants = state.merchants || [];
+  const aiRate = state.aiRate;
   const merchantOptions = merchants
     .map((m) => `<option value="${m.id}">${m.name} · ${m.category}</option>`)
     .join('');
@@ -83,7 +111,7 @@ export const BnplPage = (state = {}) => {
           </label>
           <button class="btn primary" type="submit">Crear BNPL</button>
         </form>
-        ${breakdownCard(orders)}
+        ${breakdownCard(orders, aiRate)}
       </div>
       ${timeline()}
     </section>
@@ -104,13 +132,21 @@ export const BnplPage = (state = {}) => {
           orders.length
             ? orders
                 .map(
-                  (o) => `
+                  (o) => {
+                    const summary = summarize(o, aiRate);
+                    const fromQr = o.metadata?.source === 'qr';
+                    return `
             <div class="goal">
               <div class="goal-head">
                 <p>${o.metadata?.merchantName || 'Comercio'}</p>
                 <p class="goal-amount">RD$ ${Number(o.amount).toFixed(2)}</p>
               </div>
-              <p class="muted">${o.installments} cuotas · ${o.status}</p>
+              <p class="muted">${o.installments} cuotas · ${o.status} ${
+                      fromQr ? '<span class="pill">Desde QR</span>' : ''
+                    }</p>
+              <p class="muted">IA rate: ${
+                summary.rate ? `${(summary.rate * 100).toFixed(2)}%` : 'Pendiente'
+              } · Fee estimado ${fmt(summary.estimatedFee)} · Total ${fmt(summary.total)}</p>
               <ul class="bullets">
                 ${(o.installments || [])
                   .map(
@@ -120,9 +156,11 @@ export const BnplPage = (state = {}) => {
                       )} (${i.status})</li>`
                   )
                   .join('')}
+                <li class="muted">Impacto score: <span class="positive">on-time +5</span> · <span class="negative">late -8</span></li>
               </ul>
             </div>
           `
+                  }
                 )
                 .join('')
             : '<p class="muted">Aún no tienes órdenes BNPL.</p>'

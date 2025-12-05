@@ -263,10 +263,12 @@ input:focus {
 
 .positive {
   color: #6be3a4;
+  font-weight: 600;
 }
 
 .negative {
-  color: #ff7b7b;
+  color: #ff8a9c;
+  font-weight: 600;
 }
 
 .hero h1 {

@@ -37,11 +37,13 @@
 - POST `/api/bnpl/orders` — body `{ merchantId?, amount?, installments:3|4, description?, qrData? }` → 201 `{ order, installments[] }`.
   - 400 si cuotas inválidas o monto <= 0; 401/403 si sin token; 422 validación.
 
-## QR-Pay Later RD™ (futuro)
-- POST `/api/qr/generate` — body `{ merchantId, amount, description }` → 201 `{ qrPayload }`.
-- POST `/api/qr/consume` — body `{ qrData }` → 200 `{ merchant, amount, description }`.
-- POST `/api/qr/confirm` — body `{ qrData, installments:3|4 }` → 201 `{ order, installments[] }`.
-  - Requiere bearer; validación de firma y antifraude.
+## QR-Pay Later RD™
+- POST `/api/qr/scan` — body `{ merchantId, amount, currency, description, expiresAt, checksum }` → 200 `{ valid, merchant, amount, currency, description, expiresAt }`.
+  - Valida firma SHA256 (checksum), expiración y comercio.
+- POST `/api/qr/create-bnpl` — body (mismo payload del scan) → 201 `{ order, aiRate?, score }`.
+  - Usa BNPL existente (3/4 cuotas) + score guard (`BNPL_SCORE_MIN`).
+- GET `/api/qr/history` — retorna `{ items: [ { id, payload, status, type, amount, currency, metadata, createdAt } ] }`.
+  - Guarda eventos de scan y conversión a BNPL en `qr_transactions`.
 
 ## Kids & Teens (futuro)
 - GET `/api/kids/profile` → 200 `{ profile, guardian }`.

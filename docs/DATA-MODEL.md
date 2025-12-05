@@ -12,7 +12,7 @@ Definir el esquema conceptual que guiará migraciones y persistencia para las ca
 - **IAInterestRate**: PK `id`; FK `account_id`; campos: rate, amount, factors (json), applied_at (historial).
 - **BNPL_Contract (Order)**: PK `id`; FK `user_id`, `merchant_id?`; campos: amount, installments, status (approved/pending/overdue/paid), description, metadata, created_at.
 - **BNPL_Schedule (Installment)**: PK `id`; FK `order_id`; campos: number, due_date, amount, status (pending/paid/late), paid_at.
-- **QR_Transaction**: (futuro) PK `id`; FK `user_id`, `merchant_id`; campos: payload, amount, status, created_at.
+- **QR_Transaction**: PK `id`; FK `user_id`, `merchant_id`; campos: payload (json), amount, currency, status (`validated|bnpl_created`), type (`scan|bnpl`), metadata (checksumPreview, orderId opcional), created_at.
 - **Card**: PK `id`; FK `user_id`, `account_id`; campos: type (debit/credit/virtual_protect), brand, last4, status, credit_limit, metadata, created_at, updated_at.
 - **Merchant**: PK `id`; campos: name, category, qr_payload (json), created_at.
 - **Product** (futuro): PK `id`; FK `merchant_id`; campos: name, price, currency, metadata.
