@@ -10,6 +10,19 @@ const FACTOR_WEIGHTS = {
 };
 
 class CreditScoreService {
+  segment(score) {
+    if (score >= 750) return 'Muy Bajo';
+    if (score >= 680) return 'Bajo';
+    if (score >= 580) return 'Medio';
+    return 'Alto';
+  }
+
+  explainFactors(factors) {
+    return Object.entries(factors)
+      .map(([key, value]) => ({ factor: key, weight: FACTOR_WEIGHTS[key] ?? 0, contribution: value }))
+      .sort((a, b) => (b.contribution * b.weight) - (a.contribution * a.weight));
+  }
+
   computeScore(input) {
     // Modelo v1 documentado en docs/SCORE-MODEL.md
     const normalized = Object.entries(FACTOR_WEIGHTS).reduce((acc, [factor, weight]) => {
@@ -34,7 +47,9 @@ class CreditScoreService {
       factors
     });
     const history = await creditScoreRepository.listHistory(userId);
-    return { score: stored, history };
+    const segment = this.segment(stored.score);
+    const explained = this.explainFactors(factors);
+    return { score: { ...stored, segment, factors, explained }, history };
   }
 
   async getScore(userId) {
@@ -43,7 +58,9 @@ class CreditScoreService {
     if (!score) {
       return this.refreshScore(userId, {});
     }
-    return { score, history };
+    const segment = this.segment(score.score);
+    const explained = this.explainFactors(score.factors || {});
+    return { score: { ...score, segment, explained }, history };
   }
 
   async deriveFactors(userId, payload) {

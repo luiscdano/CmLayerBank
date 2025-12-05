@@ -24,6 +24,19 @@ Calcular un score basado en comportamiento reciente para ofrecer productos (BNPL
   - Se conserva el rango 300–850 tras aplicar deltas.
   - Factores se mantienen; solo se ajusta el valor del score guardando historial.
 
+## CmLayerScore v2 — Segmentos y Explicabilidad
+- Segmentos de riesgo (derivados del score numérico):
+  - `Muy Bajo`: 750–800
+  - `Bajo`: 680–749
+  - `Medio`: 580–679
+  - `Alto`: < 580
+- El servicio expone:
+  - `score`: valor numérico calculado.
+  - `segment`: categoría de riesgo.
+  - `factors`: factores base (puntualidad, volumen, categorías).
+  - `explained`: factores ordenados por contribución (peso * valor).
+- Uso: se devuelve en `/api/credit/score` y se propaga a IA Interest Rate™ para pricing v2.
+
 ## Persistencia
 - Tabla `credit_scores` y `credit_score_history` (historial).
 - Servicio: `creditScoreService` (`src/app/services/creditScoreService.js`) con `deriveFactors` y `computeScore`.

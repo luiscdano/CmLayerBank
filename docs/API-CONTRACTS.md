@@ -22,8 +22,8 @@
   - Auth required (401/403).
 
 ## CmLayerScore™
-- GET `/api/credit/score` → 200 `{ score, history }`.
-- POST `/api/credit/score` — body `{ puntualidad?, volumen?, categorias? }` → 200 `{ score, history }`.
+- GET `/api/credit/score` → 200 `{ score: { score, segment, factors, explained }, history }`.
+- POST `/api/credit/score` — body `{ puntualidad?, volumen?, categorias? }` → 200 `{ score: { score, segment, factors, explained }, history }`.
   - 401/403 si sin token; 422 validación.
 
 ## IA Interest Rate™
