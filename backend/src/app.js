@@ -30,6 +30,7 @@ import bnplRoutes from './app/routes/bnplRoutes.js';
 import aiRateRoutes from './app/routes/aiRateRoutes.js';
 import layerShieldMfaRoutes from './app/routes/layerShieldMfaRoutes.js';
 import aiInsightsRoutes from './app/routes/aiInsightsRoutes.js';
+import aiBehaviorRoutes from './app/routes/aiBehaviorRoutes.js';
 import qrRoutes from './app/routes/qrRoutes.js';
 
 const app = express();
@@ -79,6 +80,7 @@ app.use('/api/bnpl', bnplRoutes);
 app.use('/api/ai/interest-rate', aiRateRoutes);
 app.use('/api/layershield/mfa', layerShieldMfaRoutes);
 app.use('/api/ai/insights', aiInsightsRoutes);
+app.use('/api/ai/behavior-flags', aiBehaviorRoutes);
 app.use('/api/qr', qrRoutes);
 
 app.get('/api/health', (_req, res) => {

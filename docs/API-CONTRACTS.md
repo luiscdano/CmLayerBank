@@ -31,6 +31,11 @@
 - POST `/api/interest/:accountId/apply` — body idem → 201 `{ annualRate, monthlyProjection, factors, ledger }`.
   - 404 si cuenta no pertenece; 400 si sin balance.
 
+## IA Behavioral Flags
+- GET `/api/ai/behavior-flags` → 200 `{ flags: [ { key, level, message, detail } ] }`.
+  - Flags actuales: concentración de gasto, gasto creciente, dependencia/uso BNPL.
+  - 401/403 si sin token.
+
 ## BNPL (Pay in 3/4)
 - GET `/api/bnpl/merchants` → 200 `[ { id, name, category, qr_payload } ]`.
 - GET `/api/bnpl/orders` → 200 `[ { id, amount, installments, status, merchant, installments: [{ number, dueDate, amount, status }] } ]`.
