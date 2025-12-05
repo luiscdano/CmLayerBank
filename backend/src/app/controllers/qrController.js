@@ -1,0 +1,60 @@
+import qrService from '../services/qrService.js';
+import bnplService from '../services/bnplService.js';
+import creditScoreService from '../services/creditScoreService.js';
+import accountRepository from '../../domain/repositories/accountRepository.js';
+import interestService from '../services/interestService.js';
+
+export const scanQr = async (req, res) => {
+  try {
+    const payload = req.body || {};
+    const result = await qrService.validate(payload);
+    return res.json({
+      valid: true,
+      merchant: result.merchant,
+      amount: result.amount,
+      currency: result.currency,
+      description: result.description,
+      expiresAt: result.expiresAt
+    });
+  } catch (error) {
+    return res.status(error.status || 500).json({ message: error.message || 'QR inválido' });
+  }
+};
+
+export const createBnplFromQr = async (req, res) => {
+  try {
+    const payload = req.body || {};
+    // Valida QR
+    const result = await qrService.validate(payload);
+
+    // Valida score y tasa IA simple
+    const scoreData = await creditScoreService.getScore(req.user.id);
+    const score = scoreData?.score?.score ?? 500;
+    if (score < 450) {
+      return res.status(400).json({ message: 'Score insuficiente para BNPL vía QR' });
+    }
+
+    let aiRate = null;
+    const accounts = await accountRepository.findAllByUser(req.user.id);
+    if (accounts?.length) {
+      try {
+        aiRate = await interestService.simulate(req.user.id, accounts[0].id, {
+          hasRecurrentPayments: true,
+          hasCardUsage: true
+        });
+      } catch {
+        aiRate = null;
+      }
+    }
+
+    const order = await bnplService.createOrder(req.user.id, { qrData: payload });
+
+    return res.status(201).json({
+      order,
+      aiRate,
+      score
+    });
+  } catch (error) {
+    return res.status(error.status || 500).json({ message: error.message || 'No se pudo crear BNPL desde QR' });
+  }
+};

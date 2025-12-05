@@ -12,6 +12,7 @@ import { protectCardApi } from './api/cards.js';
 import { insightsApi } from './api/client.js';
 import { bnplApi } from './api/bnpl.js';
 import { mfaApi } from './api/layershield.js';
+import { qrApi } from './api/qr.js';
 
 const app = document.getElementById('app');
 
@@ -33,7 +34,8 @@ const state = {
   cards: [],
   insights: null,
   bnplOrders: [],
-  merchants: []
+  merchants: [],
+  qrResult: null
 };
 
 const render = () => {
@@ -168,6 +170,24 @@ const fetchBnpl = async () => {
   }
 };
 
+const scanQrPayload = async (qrData) => {
+  if (!state.session?.token) return;
+  try {
+    const data = await qrApi.scan(qrData);
+    state.qrResult = data;
+  } catch (error) {
+    state.qrResult = { error: error.message || 'QR inválido' };
+    throw error;
+  }
+};
+
+const createBnplFromQr = async (qrData) => {
+  if (!state.session?.token) return;
+  const data = await qrApi.createBnpl(qrData);
+  await fetchBnpl();
+  return data;
+};
+
 const hydrate = async () => {
   const token = localStorage.getItem('cmlayer_token');
   const userRaw = localStorage.getItem('cmlayer_user');
@@ -257,14 +277,41 @@ document.addEventListener('submit', async (e) => {
   if (e.target?.id === 'bnpl-qr-form') {
     e.preventDefault();
     const form = new FormData(e.target);
-    const qrData = form.get('qrData');
+    const qrDataRaw = form.get('qrData');
     try {
-      await bnplApi.createOrder({ qrData });
-      await fetchBnpl();
+      const qrParsed = JSON.parse(qrDataRaw);
+      await scanQrPayload(qrParsed);
+      await createBnplFromQr(qrParsed);
       alert('BNPL vía QR creado');
       render();
     } catch (error) {
       alert(error.message || 'Error con QR BNPL');
+    }
+  }
+  if (e.target?.id === 'qr-scan-form') {
+    e.preventDefault();
+    const form = new FormData(e.target);
+    const qrDataRaw = form.get('qrData');
+    try {
+      const qrParsed = JSON.parse(qrDataRaw);
+      await scanQrPayload(qrParsed);
+      alert('QR válido');
+      render();
+    } catch (error) {
+      alert(error.message || 'QR inválido');
+    }
+  }
+  if (e.target?.id === 'qr-create-bnpl-form') {
+    e.preventDefault();
+    const form = new FormData(e.target);
+    const qrDataRaw = form.get('qrData');
+    try {
+      const qrParsed = JSON.parse(qrDataRaw);
+      await createBnplFromQr(qrParsed);
+      alert('BNPL creado desde QR');
+      render();
+    } catch (error) {
+      alert(error.message || 'Error creando BNPL desde QR');
     }
   }
 });

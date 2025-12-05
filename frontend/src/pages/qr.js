@@ -1,51 +1,39 @@
-export const QrPage = () => `
-  <section class="grid two">
-    <div class="card">
-      <p class="tag">Escanear QR</p>
-      <div class="scanner">
-        <div class="scanner-frame">
-          <div class="scan-line"></div>
+export const QrPage = (state = {}) => {
+  const qr = state.qrResult;
+  return `
+    <section class="grid two">
+      <div class="card">
+        <p class="tag">Escanear QR</p>
+        <div class="scanner">
+          <div class="scanner-frame">
+            <div class="scan-line"></div>
+          </div>
+          <p class="muted">Placeholder de cámara. Ingresa payload QR para validar.</p>
         </div>
-        <p class="muted">Placeholder de cámara. Aquí irá el lector en fases posteriores.</p>
+        <form class="form" id="qr-scan-form">
+          <label>Payload QR (JSON)
+            <input type="text" name="qrData" placeholder='{"merchantId":"...","amount":1200,"currency":"DOP","description":"Compra","expiresAt":"2025-12-31T00:00:00Z","checksum":"..."}' />
+          </label>
+          <button class="btn primary" type="submit">Validar QR</button>
+        </form>
       </div>
-    </div>
-    <div class="card">
-      <p class="tag">Detalle del comercio</p>
-      <p class="label">Nombre comercio</p>
-      <p class="value">—</p>
-      <p class="label">Monto detectado</p>
-      <p class="value">RD$ —</p>
-      <p class="muted">Payload firmado, validación anti-fraude y BNPL listo.</p>
-    </div>
-  </section>
-
-  <section class="grid two">
-    <div class="card">
-      <p class="tag">Pay in 3/4 desde QR</p>
-      <div class="form grid two">
-        <label>Cuotas
-          <select>
-            <option>3 cuotas</option>
-            <option>4 cuotas</option>
-          </select>
-        </label>
-        <label>Descripción
-          <input type="text" placeholder="Compra QR" />
-        </label>
+      <div class="card">
+        <p class="tag">Detalle del comercio</p>
+        ${
+          qr && !qr.error
+            ? `
+          <p class="label">${qr.merchant?.name || 'Comercio'}</p>
+          <p class="value">RD$ ${Number(qr.amount).toFixed(2)} (${qr.currency})</p>
+          <p class="muted">${qr.description}</p>
+          <p class="muted">Expira: ${qr.expiresAt}</p>
+          <form class="form" id="qr-create-bnpl-form">
+            <input type="hidden" name="qrData" value='${JSON.stringify(qr)}' />
+            <button class="btn secondary" type="submit">Crear BNPL desde QR</button>
+          </form>
+        `
+            : `<p class="muted">${qr?.error || 'Valida un QR para ver detalles.'}</p>`
+        }
       </div>
-      <div class="chips">
-        <button class="chip primary">Confirmar</button>
-        <button class="chip ghost">Cancelar</button>
-      </div>
-    </div>
-    <div class="card">
-      <p class="tag">Confirmación</p>
-      <p class="muted">Resumen de cuotas y fechas antes de pagar.</p>
-      <ul class="bullets">
-        <li>Cuota 1 · fecha estimada</li>
-        <li>Cuota 2 · fecha estimada</li>
-        <li>Cuota 3 · fecha estimada</li>
-      </ul>
-    </div>
-  </section>
-`;
+    </section>
+  `;
+};
