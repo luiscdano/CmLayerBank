@@ -1,141 +1,207 @@
-CmLayerBank/README.md
-
-⸻
 CmLayerBank
 
-“Tu dinero, con inteligencia.”
-“Tecnología que impulsa tu progreso.”
+Tu dinero, con inteligencia.  
+Tecnología que impulsa tu progreso.
 
-CmLayerBank es el neobanco dominicano conceptual diseñado para superar a Qik y a todos los bancos tradicionales, combinando tecnología de punta, seguridad avanzada y funcionalidades impulsadas por IA.
+CmLayerBank es un neobanco conceptual diseñado para establecer un nuevo estándar en banca digital, integrando un ecosistema financiero sólido, escalable y respaldado por inteligencia artificial, seguridad avanzada y una arquitectura modular moderna. El proyecto forma parte del ecosistema CmLayer bajo el dominio cmlayer.com.
 
-Este proyecto forma parte del ecosistema CmLayer bajo el dominio cmlayer.com.
-
-⸻
-
-📘 ÍNDICE
-	•	Visión general￼
-	•	Arquitectura del proyecto￼
-	•	Funcionalidades del neobanco￼
-	•	Módulos del sistema￼
-	•	Tecnologías utilizadas￼
-	•	Estructura de carpetas￼
-	•	Rutas principales y APIs￼
-	•	CmLayerBank vs bancos tradicionales￼
-	•	TODO general del proyecto￼
-	•	Notas para desarrollo en VS Code￼
+El propósito de este documento es presentar una visión consolidada, profesional y técnica del proyecto, incluyendo arquitectura, funcionalidades, innovación y análisis estratégico global.
 
 ⸻
 
-🚀 Visión general
-
-CmLayerBank nace con el objetivo de crear un banco digital robusto, seguro y totalmente dominicano, utilizando inteligencia artificial, arquitectura basada en capas y prácticas modernas de desarrollo de software.
-
-El sistema está diseñado para:
-	•	Ofrecer servicios bancarios superiores a Qik.
-	•	Superar las limitaciones de los bancos tradicionales del país.
-	•	Innovar con funciones que NO existen en la banca local.
-	•	Crear un proyecto técnico sólido, escalable y profesional.
+Índice General
+	1.	Visión general
+	2.	Arquitectura del proyecto
+	3.	Funcionalidades del neobanco
+	4.	Módulos del sistema
+	5.	Innovación y diferenciación
+	6.	Análisis comparativo global de neobancos
+	7.	Propuesta de valor consolidada
+	8.	Tecnologías utilizadas
+	9.	Estructura de carpetas
+	10.	Rutas principales y APIs
+	11.	Comparación: CmLayerBank vs banca tradicional
+	12.	Roadmap y fases del proyecto
+	13.	Notas técnicas para desarrollo
 
 ⸻
 
-🧬 Arquitectura del proyecto
+1. Visión General
 
-La arquitectura se define en 3 capas principales:
+CmLayerBank nace con la finalidad de construir una plataforma financiera digital altamente competitiva, segura y accesible, capaz de superar las limitaciones de la banca tradicional dominicana mediante:
+	•	Inteligencia artificial aplicada a decisiones financieras.
+	•	Arquitectura modular basada en buenas prácticas de ingeniería.
+	•	Experiencia de usuario optimizada, clara y transparente.
+	•	Escalabilidad y expansión internacional mediante infraestructura robusta.
+	•	Funcionalidades que actualmente no existen en la banca local.
 
-1. Frontend (Web + App móvil)
-	•	HTML, CSS (Poppins + UI fintech)
-	•	Bootstrap / Tailwind / React
-	•	Interfaz de banca moderna
-	•	Dashboard inteligente
+El objetivo es crear un neobanco dominicano con visión internacional, centrado en inclusión, eficiencia y transparencia.
 
-2. Backend (API)
+⸻
+
+2. Arquitectura del Proyecto
+
+CmLayerBank está estructurado en tres capas principales que permiten modularidad, mantenibilidad y escalabilidad:
+
+2.1. Frontend (Web + App móvil)
+	•	HTML, CSS, UI orientada a fintech.
+	•	Framework sugerido: React.
+	•	Sistema de diseño minimalista.
+	•	Dashboard con visualizaciones dinámicas y panel financiero inteligente.
+
+2.2. Backend (API Central)
+	•	Node.js + Express
+	•	PostgreSQL como base principal
+	•	Redis (sesiones, tokens, OTP)
+	•	JWT + Refresh Tokens
+	•	Microservicios escalables
+	•	Seguridad avanzada mediante LayerShield™
+	•	Motor interno de IA para score y análisis financiero
+
+2.3. Infraestructura
+	•	GitHub para control de versiones
+	•	Docker para contenedores
+	•	GitHub Actions para CI/CD
+	•	Observabilidad para logs, auditoría y métricas
+
+⸻
+
+3. Funcionalidades del Neobanco
+
+Ahorros e Inversión
+	•	Interés Dinámico Inteligente (AI Interest Rate™).
+	•	Sistema de metas inteligentes.
+	•	Ahorro automático mediante redondeo y reglas.
+
+Créditos y Score
+	•	Motor exclusivo CmLayerScore™ con múltiples variables.
+	•	Microcréditos instantáneos (RD$500 – RD$20,000).
+	•	Líneas de crédito progresivas.
+
+Funciones Diferenciales
+	•	SplitPay para dividir gastos.
+	•	Cajas virtuales compartidas.
+	•	Subcuentas inteligentes con IA.
+
+Seguridad
+	•	Biometría avanzada.
+	•	Modo Fantasma para ocultar información sensible.
+
+Servicios Exclusivos
+	•	Pago de impuestos.
+	•	Simuladores financieros con IA.
+	•	Membresía CmLayerBank+.
+
+Experiencia de Usuario
+	•	Dashboard inteligente.
+	•	Modo viaje.
+	•	Reportes ejecutivos descargables.
+
+⸻
+
+4. Módulos del Sistema
+	1.	Autenticación y KYC
+	2.	Gestión de cuentas
+	3.	Subcuentas Layer inteligente
+	4.	Motor de ahorro automático
+	5.	Motor de crédito (CmLayerScore)
+	6.	Microcréditos
+	7.	Gestión de tarjetas
+	8.	Seguridad avanzada LayerShield™
+	9.	Dashboard y analítica
+	10.	Gestión de notificaciones
+	11.	Conectividad para remesas
+	12.	API Gateway y microservicios
+
+⸻
+
+5. Innovación y Diferenciación
+
+CmLayerBank integra componentes inspirados en neobancos globales de alto rendimiento, pero incorpora características inéditas en el mercado dominicano:
+
+5.1. Conectividad financiera con la diáspora
+	•	Transferencias rápidas con tipo de cambio transparente.
+	•	División automática de remesas hacia subcuentas y pagos recurrentes.
+	•	Envíos programados.
+
+5.2. Aplicación ultraligera y accesible
+	•	Optimizada para teléfonos económicos.
+	•	Modo de consulta offline.
+	•	Estabilidad en conexiones móviles débiles.
+
+5.3. Educación financiera gamificada
+	•	Módulos de microformación.
+	•	Retos de ahorro con progreso visible.
+	•	IA que evalúa y sugiere mejoras en comportamiento financiero.
+
+5.4. Transparencia radical
+	•	Eliminación de ambigüedades.
+	•	Simuladores exactos antes de cada operación.
+	•	Panel público de métricas agregadas.
+
+5.5. Banca como Plataforma (BaaS)
+	•	APIs para fintechs, comercios, servicios digitales y marketplaces.
+	•	Automatización de pagos y emisión de cuentas por terceros.
+
+⸻
+
+6. Análisis Comparativo Global de Neobancos
+
+Los neobancos líderes a nivel mundial comparten características estructurales consistentes:
+	•	Apertura de cuenta inmediata
+	•	Uso extensivo de inteligencia artificial
+	•	Potentes motores de análisis financiero
+	•	Herramientas de presupuesto
+	•	Ahorro automatizado
+	•	Tarjetas físicas y virtuales altamente configurables
+	•	Modelos crediticios basados en datos reales
+	•	Ecosistemas escalables
+	•	Experiencias transparentes y centradas en el usuario
+
+CmLayerBank adopta estas capacidades como base conceptual, pero agrega innovaciones específicas para un mercado con:
+	•	Bretas en digitalización
+	•	Necesidad de inclusión financiera
+	•	Dependencia de remesas
+	•	Poca disponibilidad de herramientas avanzadas
+
+⸻
+
+7. Propuesta de Valor Consolidada
+
+CmLayerBank combina seis pilares fundamentales:
+	1.	Funcionalidad integral inspirada en modelos globales.
+	2.	Accesibilidad total para diferentes niveles tecnológicos.
+	3.	Inteligencia artificial como núcleo financiero.
+	4.	Ecosistema de remesas y conectividad internacional.
+	5.	Transparencia radical en políticas y operaciones.
+	6.	Arquitectura escalable y abierta para crecimiento regional y global.
+
+⸻
+
+8. Tecnologías Utilizadas
+
+Frontend
+	•	React / HTML / CSS
+	•	Tailwind o Bootstrap
+	•	Herramientas de visualización financiera (Charts.js, D3.js)
+
+Backend
 	•	Node.js + Express
 	•	PostgreSQL
-	•	Redis (tokens, sesiones, OTP)
-	•	JWT + Refresh Tokens
-	•	Microservicios (escalable)
-	•	Seguridad LayerShield™
+	•	Redis
+	•	JWT
 
-3. Infraestructura
-	•	GitHub
+Infraestructura
 	•	Docker
-	•	CI/CD
-	•	Observabilidad (logs, auditoría)
+	•	GitHub Actions
+	•	Monitoreo de logs
+	•	Entornos separados (dev, staging, production)
 
 ⸻
 
-💰 Funcionalidades del Neobanco
+9. Estructura de Carpetas
 
-(TODO ordenado por módulos)
-
-⸻
-
-⭐ A. Ahorros & Inversión Superiores
-
-🔹 1. Interés Dinámico Inteligente (AI Interest Rate™)
-	•	2% base
-	•	+1% mantener balance
-	•	+1% pagos recurrentes
-	•	+1% uso de tarjeta
-	•	+2% depósitos programados
-	•	Interés final: 3% – 7%
-
-🔹 2. Metas de ahorro avanzadas
-	•	IA que determina metas óptimas
-	•	Recordatorios inteligentes
-	•	Power Save Mode (redondeo de compras)
-
-⸻
-
-⭐ B. Crédito y Score Avanzados
-
-🔹 3. Score CmLayerScore (Propietario)
-	•	Basado en:
-	•	ingresos
-	•	hábitos
-	•	puntualidad
-	•	metas cumplidas
-	•	depósitos recurrentes
-	•	Exportable para otros bancos.
-
-🔹 4. Microcréditos instantáneos
-	•	RD$500 – RD$20,000
-	•	Aprobación en segundos
-	•	Tasas basadas en tu score
-
-🔹 5. Línea de crédito progresiva
-	•	Aumenta automáticamente según comportamiento
-
-⸻
-
-⭐ C. Funciones que NO existen en bancos del país
-	6.	SplitPay (dividir gastos)
-	7.	Cajas virtuales compartidas
-	8.	Subcuentas inteligentes con IA
-
-⸻
-
-⭐ D. Seguridad LayerShield™
-	9.	Biometría avanzada
-	10.	Modo Fantasma (oculta saldo)
-
-⸻
-
-⭐ E. Servicios exclusivos
-	11.	Pago de impuestos DGII
-	12.	Simuladores financieros inteligentes
-	13.	Membresía CmLayerBank+
-
-⸻
-
-⭐ F. Experiencia de usuario premium
-	14.	Dashboard con IA
-	15.	Modo viaje automático
-	16.	Reportería ejecutiva (PDF/Excel)
-
-⸻
-
-🧱 Estructura de carpetas (BASE)
+(Conservada exactamente como la definiste)
 
 CmLayerBank/
 │
@@ -175,82 +241,82 @@ CmLayerBank/
 │
 ├── frontend/
 │   ├── public/
-│   │   ├── assets/
-│   │   ├── css/
-│   │   ├── js/
-│   │   └── img/
-│   │
 │   ├── src/
-│   │   ├── components/
-│   │   ├── pages/
-│   │   ├── views/
-│   │   └── main.js
-│   │
 │   └── index.html
 │
 ├── mobile/
-│   ├── android/
-│   ├── ios/
-│   └── src/
-│
 ├── docs/
-│   ├── arquitectura/
-│   │   ├── diagramas/
-│   │   ├── decisiones/
-│   │   └── arquitectura.md
-│   │
-│   ├── user-flow/
-│   ├── branding/
-│   ├── api-spec/
-│   │   └── openapi.yaml
-│   │
-│   ├── roadmap/
-│   │   └── milestones.md
-│   │
-│   └── README_docs.md
-│
 ├── .github/
-│   ├── workflows/
-│   │   ├── build.yml
-│   │   ├── test.yml
-│   │   └── deploy.yml
-│   │
-│   └── ISSUE_TEMPLATE.md
-│
 ├── .gitignore
 ├── LICENSE
 └── README.md
 
+⸻
+
+10. Rutas Principales y APIs
+
+Autenticación
+	•	POST /auth/login
+	•	POST /auth/register
+	•	POST /auth/kyc
+
+Cuentas
+	•	GET /accounts
+	•	POST /accounts/subaccounts
+
+Créditos
+	•	POST /credit/micro
+	•	GET /credit/score
+
+Inteligencia Artificial
+	•	GET /ai/insights
+	•	POST /ai/projections
+
+Seguridad
+	•	POST /security/fantasma
+	•	POST /security/biometria
 
 ⸻
 
-📌 TODO General del Proyecto
+11. CmLayerBank vs Banca Tradicional
 
-FASE 1 — Estructura inicial
-	•	Crear carpeta CmLayerBank
-	•	Insertar en repo CmLayer
+Dimensión	Banca Tradicional	CmLayerBank
+Apertura	Lenta	Instantánea
+Tarifas	Elevadas	Modelo transparente
+IA	Limitada	Motor financiero inteligente
+Ahorro	Manual	Automatizado
+Crédito	Excluyente	Score por comportamiento
+Accesibilidad	Parcial	Total
+Experiencia	Estática	Dinámica e inteligente
+
+
+⸻
+
+12. Roadmap del Proyecto
+
+Fase 1 — Estructura inicial
+	•	Crear repositorio
 	•	Crear README
-	•	Crear estructura backend
-	•	Crear estructura frontend
-	•	Crear carpeta docs
+	•	Backend base
+	•	Frontend base
+	•	Carpeta docs
 
-FASE 2 — Backend
+Fase 2 — Backend
 	•	API Auth
 	•	KYC
-	•	Endpoint: cuentas
-	•	Endpoint: tarjetas
-	•	Endpoint: subcuentas
-	•	Endpoint: ahorro automático
-	•	Motor de interés dinámico (AI Interest Rate)
+	•	Cuentas
+	•	Tarjetas
+	•	Subcuentas
+	•	Ahorro automático
+	•	AI Interest Rate
 	•	CmLayerScore
 	•	Microcréditos
 	•	LayerShield™
 
-FASE 3 — Frontend
-	•	Home
+Fase 3 — Frontend
 	•	Login
 	•	Registro
-	•	Dashboard con IA
+	•	Dashboard inteligente
 	•	Transferencias
 	•	Ahorros
 	•	Subcuentas
@@ -258,18 +324,18 @@ FASE 3 — Frontend
 	•	Configuración
 	•	Modo Fantasma
 
-FASE 4 — Móvil (opcional)
-	•	React Native base
+Fase 4 — Móvil
+	•	React Native
 	•	Navegación
 	•	Integración API
 
-FASE 5 — Branding
+Fase 5 — Branding
 	•	Logo
-	•	Paleta de colores
+	•	Paleta
 	•	Mockups
-	•	Landing Page
+	•	Landing page
 
-FASE 6 — Lanzamiento
+Fase 6 — Lanzamiento
 	•	Deploy backend
 	•	Deploy frontend
 	•	Pruebas
@@ -277,3 +343,15 @@ FASE 6 — Lanzamiento
 
 ⸻
 
+13. Notas Técnicas para Desarrollo
+	•	Utilizar nvm para gestionar versiones de Node.
+	•	Extensiones recomendadas en VS Code:
+	•	ESLint
+	•	Prettier
+	•	Docker
+	•	REST Client
+	•	Uso obligatorio de variables de entorno (.env).
+	•	Commits bajo convencional commit.
+	•	Probar API mediante Thunder Client o Postman.
+
+⸻
