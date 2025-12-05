@@ -2,8 +2,6 @@ import request from 'supertest';
 import app from '../../src/app.js';
 import { authenticateTestUser } from '../helpers/auth.js';
 
-jest.setTimeout(20000);
-
 describe('Kids & Teens integration', () => {
   test('crea tutor, cuenta kids, configura límites y registra movimiento', async () => {
     const { token } = await authenticateTestUser({ email: `tutor+${Date.now()}@cmlayer.com` });
@@ -11,7 +9,7 @@ describe('Kids & Teens integration', () => {
     const createRes = await request(app)
       .post('/api/kids/accounts')
       .set('Authorization', `Bearer ${token}`)
-      .send({ childName: 'Niño A', nickname: 'KidA', currency: 'DOP' })
+      .send({ childName: 'Niño A', nickname: 'KidA', currency: 'DOP', initialBalance: 100 })
       .expect(201);
 
     const childId = createRes.body.child.id;

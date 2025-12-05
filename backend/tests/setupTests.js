@@ -13,6 +13,8 @@ const TABLES = [
   'bnpl_orders',
   'bnpl_merchants',
   'qr_transactions',
+  'child_accounts',
+  'guardians',
   'cards',
   'kyc_records',
   'splitpay_assignments',

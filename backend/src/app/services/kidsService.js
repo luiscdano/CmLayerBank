@@ -15,7 +15,8 @@ class KidsService {
       guardianId: guardian.id,
       childName: payload.childName,
       nickname: payload.nickname,
-      currency: payload.currency
+      currency: payload.currency,
+      balance: Math.min(Number(payload.initialBalance || 0), 1000) // tope inicial razonable
     });
     return { guardian, child };
   }

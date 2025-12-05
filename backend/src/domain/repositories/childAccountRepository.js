@@ -15,11 +15,11 @@ const mapRow = (row) =>
   });
 
 const childAccountRepository = {
-  async create({ guardianId, childName, nickname, currency }) {
+  async create({ guardianId, childName, nickname, currency, balance }) {
     const id = crypto.randomUUID();
     const res = await db.query(
-      `INSERT INTO child_accounts (id, guardian_id, child_name, nickname, currency) VALUES ($1, $2, $3, $4, $5) RETURNING *;`,
-      [id, guardianId, childName, nickname || childName, currency || 'DOP']
+      `INSERT INTO child_accounts (id, guardian_id, child_name, nickname, currency, balance) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *;`,
+      [id, guardianId, childName, nickname || childName, currency || 'DOP', balance || 0]
     );
     return mapRow(res.rows[0]);
   },

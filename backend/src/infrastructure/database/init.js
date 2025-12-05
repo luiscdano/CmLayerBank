@@ -451,6 +451,30 @@ const qrTransactionsTable = `
   );
 `;
 
+const guardiansTable = `
+  CREATE TABLE IF NOT EXISTS guardians (
+    id UUID PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    full_name TEXT NOT NULL,
+    relation TEXT NOT NULL,
+    contact JSONB NOT NULL DEFAULT '{}'::jsonb,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  );
+`;
+
+const childAccountsTable = `
+  CREATE TABLE IF NOT EXISTS child_accounts (
+    id UUID PRIMARY KEY,
+    guardian_id UUID NOT NULL REFERENCES guardians(id) ON DELETE CASCADE,
+    child_name TEXT NOT NULL,
+    nickname TEXT,
+    balance NUMERIC(18,2) NOT NULL DEFAULT 0,
+    currency TEXT NOT NULL DEFAULT 'DOP',
+    spending_rules JSONB NOT NULL DEFAULT '{}'::jsonb,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  );
+`;
+
 export const initializeDatabase = async () => {
   await db.query(usersTable);
   await db.query(accountsTable);
@@ -487,6 +511,8 @@ export const initializeDatabase = async () => {
   await db.query(bnplOrdersTable);
   await db.query(bnplInstallmentsTable);
   await db.query(qrTransactionsTable);
+  await db.query(guardiansTable);
+  await db.query(childAccountsTable);
   await db.query(
     `ALTER TABLE account_transactions ADD COLUMN IF NOT EXISTS reference TEXT;`
   );
