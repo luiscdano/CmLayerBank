@@ -34,6 +34,7 @@ import aiBehaviorRoutes from './app/routes/aiBehaviorRoutes.js';
 import aiAnomalyRoutes from './app/routes/aiAnomalyRoutes.js';
 import fraudGuardRoutes from './app/routes/fraudGuardRoutes.js';
 import qrRoutes from './app/routes/qrRoutes.js';
+import kidsRoutes from './app/routes/kidsRoutes.js';
 
 const app = express();
 
@@ -86,6 +87,7 @@ app.use('/api/ai/behavior-flags', aiBehaviorRoutes);
 app.use('/api/ai/anomalies', aiAnomalyRoutes);
 app.use('/api/ai/fraud-guard', fraudGuardRoutes);
 app.use('/api/qr', qrRoutes);
+app.use('/api/kids', kidsRoutes);
 
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', service: config.app.name });

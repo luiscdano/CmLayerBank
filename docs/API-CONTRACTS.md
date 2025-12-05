@@ -51,10 +51,12 @@
   - Guarda eventos de scan y conversión a BNPL en `qr_transactions`.
 
 ## Kids & Teens (futuro)
-- GET `/api/kids/profile` → 200 `{ profile, guardian }`.
-- POST `/api/kids/profile` — body `{ guardianId?, limits?, missions? }` → 201/200.
-- POST `/api/kids/missions` — crea/actualiza misiones.
-- Notas: control de rol/tutor; 403 si no autorizado.
+## Kids & Teens (MVP supervisado)
+- POST `/api/kids/accounts` — body `{ childName, nickname?, currency?, guardian? }` → 201 `{ guardian, child }`.
+- GET `/api/kids/accounts` → 200 `{ guardian?, accounts: [] }` (solo las del tutor autenticado).
+- PATCH `/api/kids/accounts/:childId/rules` — body `{ maxAmount?, allowedCategories?, blockedCategories?, schedule? }` → 200 `{ childAccount }`.
+- POST `/api/kids/accounts/:childId/movements` — body `{ amount, category?, description? }` → 201 `{ account, movement }`.
+  - Validaciones: requiere token del tutor; sin BNPL; aplica límites de monto/categorías; rechaza si saldo insuficiente.
 
 ## Marketplace (futuro)
 - GET `/api/marketplace/merchants` → 200 `[merchants]`.
