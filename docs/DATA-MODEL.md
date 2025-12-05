@@ -27,6 +27,9 @@ Definir el esquema conceptual que guiará migraciones y persistencia para las ca
 - **Notification** (futuro): PK `id`; FK `user_id`; campos: channel, template, payload, status, sent_at.
 - **Reward** (futuro): PK `id`; FK `user_id`; campos: type, points, status, issued_at.
 - **Goal/SharedGoal** (ya presente): metas individuales/compartidas con autosave y power save.
+- **BNPL_Payments**: PK `id`; FK `order_id`, `installment_id`; campos: amount, status, paid_at, method, metadata.
+- **Kids**: Guardian (FK user_id), ChildAccount (FK guardian_id), ChildRule (FK child_account_id), ChildGoal (FK child_account_id).
+- **Seguridad**: mfa_codes (code_hash, expires_at, consumed), devices/trusted_devices, risk_events (type, level, context).
 
 ## Relaciones (resumen)
 - User 1:N Account; Account 1:N Subaccount; Account 1:N Transaction.
