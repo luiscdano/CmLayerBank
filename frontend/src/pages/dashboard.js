@@ -1,30 +1,48 @@
 export const DashboardPage = () => `
   <section class="grid two">
-    <div class="card">
+    <div class="card metric-card">
       <p class="tag">Saldo</p>
-      <h2>RD$ 0</h2>
-      <p class="muted">Placeholder visual</p>
+      <h1>RD$ 0</h1>
+      <p class="muted">Visual inicial (sin lógica)</p>
     </div>
-    <div class="card">
-      <p class="tag">Score</p>
-      <h2>—</h2>
-      <p class="muted">CmLayerScore™ (visual)</p>
+    <div class="card metric-card">
+      <p class="tag">CmLayerScore™</p>
+      <div class="score-chip">—</div>
+      <p class="muted">Score por comportamiento (placeholder)</p>
     </div>
   </section>
+
   <section class="grid two">
     <div class="card">
-      <p class="tag">IA Interest Rate™</p>
-      <h3>— %</h3>
-      <p class="muted">Factor IA (visual)</p>
+      <div class="section-header">
+        <p class="tag">IA Interest Rate™</p>
+        <span class="pill">Dinámico</span>
+      </div>
+      <h2>— %</h2>
+      <p class="muted">Rango IA y factores visibles próximamente.</p>
     </div>
     <div class="card">
       <p class="tag">Acciones rápidas</p>
       <div class="chips">
-        <button class="chip primary">Pay in 3/4</button>
-        <button class="chip secondary">Escanear QR</button>
-        <button class="chip ghost">Kids & Teens</button>
-        <button class="chip secondary">Tarjeta virtual</button>
+        <button class="chip primary" data-view="bnpl">Pay in 3/4</button>
+        <button class="chip secondary" data-view="qr">Escanear QR</button>
+        <button class="chip ghost" data-view="kids">Kids & Teens</button>
+        <button class="chip secondary" data-view="cards">Tarjeta virtual</button>
       </div>
+    </div>
+  </section>
+
+  <section class="grid two">
+    <div class="card">
+      <p class="tag">Seguimiento BNPL</p>
+      <p class="muted">Lista de cuotas y calendario (sin datos aún).</p>
+    </div>
+    <div class="card">
+      <p class="tag">Alertas</p>
+      <ul class="bullets">
+        <li>Transparencia de Pay in 3/4</li>
+        <li>Impacto en score y recordatorios</li>
+      </ul>
     </div>
   </section>
 `;
