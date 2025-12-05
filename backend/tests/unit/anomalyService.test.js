@@ -26,10 +26,11 @@ describe('anomalyService', () => {
   test('detecta outlier y repetidas', async () => {
     const now = Date.now();
     listByUserTransactions.mockResolvedValue([
-      { id: 't1', type: 'purchase', amount: 100, createdAt: new Date(now - 1000 * 60 * 60).toISOString() },
-      { id: 't2', type: 'purchase', amount: 120, createdAt: new Date(now - 1000 * 60 * 55).toISOString() },
-      { id: 't3', type: 'purchase', amount: 1000, createdAt: new Date(now - 1000 * 60 * 10).toISOString() },
-      { id: 't4', type: 'purchase', amount: 1000, createdAt: new Date(now - 1000 * 60 * 5).toISOString() }
+      { id: 't1', type: 'purchase', amount: 50, createdAt: new Date(now - 1000 * 60 * 60).toISOString() },
+      { id: 't2', type: 'purchase', amount: 60, createdAt: new Date(now - 1000 * 60 * 55).toISOString() },
+      { id: 't3', type: 'purchase', amount: 70, createdAt: new Date(now - 1000 * 60 * 10).toISOString() },
+      { id: 't4', type: 'purchase', amount: 1000, createdAt: new Date(now - 1000 * 60 * 5).toISOString() },
+      { id: 't5', type: 'purchase', amount: 1000, createdAt: new Date(now - 1000 * 60 * 4).toISOString() }
     ]);
     listByUserBnpl.mockResolvedValue([]);
 

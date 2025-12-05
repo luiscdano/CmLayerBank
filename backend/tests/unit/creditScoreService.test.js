@@ -3,6 +3,7 @@ import { jest } from '@jest/globals';
 const upsertScore = jest.fn();
 const listHistory = jest.fn().mockResolvedValue([]);
 const getScore = jest.fn();
+const listByUserTransactions = jest.fn();
 
 jest.unstable_mockModule('../../src/domain/repositories/creditScoreRepository.js', () => ({
   __esModule: true,
@@ -13,6 +14,13 @@ jest.unstable_mockModule('../../src/domain/repositories/creditScoreRepository.js
   }
 }));
 
+jest.unstable_mockModule('../../src/domain/repositories/transactionRepository.js', () => ({
+  __esModule: true,
+  default: {
+    listByUser: listByUserTransactions
+  }
+}));
+
 let creditScoreService;
 
 beforeEach(async () => {
@@ -20,6 +28,8 @@ beforeEach(async () => {
   upsertScore.mockClear();
   listHistory.mockClear();
   getScore.mockClear();
+  listByUserTransactions.mockClear();
+  listByUserTransactions.mockResolvedValue([]);
   ({ default: creditScoreService } = await import('../../src/app/services/creditScoreService.js'));
 });
 

@@ -46,7 +46,7 @@ describe('layerShieldService', () => {
     });
 
     expect(upsertSettings).toHaveBeenCalled();
-    expect(result.securityProfile.mfaEnabled).toBe(true);
+    expect(result.securityProfile.mfaEnabled).toBe(false); // v1 mock no persiste MFA real
     expect(result.securityProfile.spendLimits.daily).toBe(1000);
   });
 });

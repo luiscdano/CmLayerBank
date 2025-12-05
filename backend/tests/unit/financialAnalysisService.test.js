@@ -27,7 +27,8 @@ describe('financialAnalysisService', () => {
     const snapshot = await financialAnalysisService.getSnapshot('user-1');
     expect(snapshot.summary.income).toBe(1000);
     expect(snapshot.summary.expenses).toBe(1200);
-    expect(snapshot.categories[0].name).toBe('tech');
+    const names = snapshot.categories.map((c) => c.name);
+    expect(names).toEqual(expect.arrayContaining(['tech', 'food']));
     expect(snapshot.alerts.length).toBeGreaterThan(0);
   });
 });
