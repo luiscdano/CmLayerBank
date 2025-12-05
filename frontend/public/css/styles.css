@@ -226,6 +226,41 @@ input:focus {
   box-shadow: 0 0 0 4px rgba(79, 209, 255, 0.15);
 }
 
+.scanner {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+}
+
+.scanner-frame {
+  position: relative;
+  width: 100%;
+  padding-top: 65%;
+  border: 2px dashed rgba(255, 255, 255, 0.25);
+  border-radius: 16px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 50%, rgba(79, 209, 255, 0.05), transparent 50%);
+}
+
+.scan-line {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, #4fd1ff, transparent);
+  animation: scan 2.2s linear infinite;
+}
+
+@keyframes scan {
+  0% {
+    top: 0;
+  }
+  100% {
+    top: calc(100% - 3px);
+  }
+}
+
 .positive {
   color: #6be3a4;
 }
