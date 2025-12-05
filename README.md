@@ -31,6 +31,22 @@ El propósito de este documento es presentar una visión consolidada, profesiona
 		•	Valores
 		•	Diferenciación respecto a la banca dominicana
 	17.	Políticas Institucionales (/docs)
+		•	Ética e Integridad
+		•	Privacidad y Protección de Datos
+		•	Seguridad LayerShield™
+		•	Inclusión y Accesibilidad
+		•	Transparencia BNPL (Pay in 3/4 RD)
+		•	KYC/AML y Riesgo
+		•	IA Responsable
+	18.	Arquitectura Técnica Detallada
+	14.	Blueprint de Innovación y Nuevas Funcionalidades
+	15.	Seguridad y Cumplimiento
+	16.	Identidad Institucional de CmLayerBank
+		•	Misión
+		•	Visión
+		•	Valores
+		•	Diferenciación respecto a la banca dominicana
+	17.	Políticas Institucionales (/docs)
 		•	Política de Ética e Integridad
 		•	Política de Privacidad y Protección de Datos
 		•	Política de Seguridad LayerShield™
@@ -616,5 +632,52 @@ Plan profesional por fases
 	•	Fase 2 — Crédito flexible: motor Pay in 3/4 + schedules, recordatorios, transparencia; QR-Pay Later + payload firmado; marketplace/checkout BNPL.
 	•	Fase 3 — Experiencia: Kids & Teens Hub, UX mobile-first, dashboard IA y Deals™.
 	•	Fase 4 — Operaciones y seguridad: recompensas, multicanal, observabilidad, privacidad/datos, cifrado y backups.
+
+⸻
+
+18. Arquitectura Técnica Detallada
+
+18.1 Arquitectura del Frontend
+	•	Stack: SPA con React, React Router para navegación; estado sugerido (Zustand o Context + Reducer); consumo de APIs vía fetch/axios.
+	•	Organización actual: `frontend/src/ui` (theme), `frontend/src/components` (Layout, Nav), `frontend/src/pages` (home, dashboard, bnpl, qr, kids, cards, login), `frontend/src/main.js` (routing), `ui/theme.js` (paleta/tipografía).
+	•	Routing: vistas `home`, `login`, `dashboard`, `bnpl`, `qr`, `kids`, `cards`; tabs para navegación.
+	•	Sesión (futuro): token/refresh en almacenamiento seguro; headers bearer; refresh token flow; expiración y logout.
+	•	Errores/carga (futuro): loaders, toasts, manejo de 401/403/422/500; retry y refresh controlado.
+	•	Theme: paleta/acento estilo Revolut/Klarna, tipografía Poppins/Manrope; componentes base (chips, cards, pills).
+	•	Futuras conexiones: widgets para CmLayerScore™, IA Interest Rate™, flujos BNPL Pay in 3/4, QR-Pay Later RD™, Kids & Teens Hub, Marketplace.
+
+18.2 Arquitectura del Backend
+	•	Capas: domain (entidades, repositorios, reglas), app (servicios, controllers, validators), infrastructure (DB, config, redis, init), server/app.js (entrypoint HTTP, middlewares).
+	•	Módulos vinculados: Auth/KYC → identidad; Accounts/Subaccounts → saldos; CmLayerScore™ → scoring; IA Interest Rate™ → tasas dinámicas; BNPL → órdenes/cuotas; QR-Pay Later → payload firmado + merchant; Marketplace → comercios/productos; Kids & Teens → perfiles/tutor; LayerShield™ → MFA/device binding/límites.
+	•	Flujo textual: Request → Middleware (auth/validación) → Controller → Service/Use Case → Repository → DB → Response (con logging/errores en salida).
+
+18.3 Modelo de Datos / Esquema (conceptual)
+	•	Core: Usuario 1:N Cuenta; Cuenta 1:N Subcuenta; Cuenta 1:N Transacción.
+	•	Scores/Tasas: Usuario 1:1 CmLayerScore; Cuenta 1:N IAInterestRate (historial).
+	•	BNPL: Usuario 1:N BNPL_Contracts; Contrato 1:N BNPL_Schedules; Merchant 1:N Contratos; QR_Transactions referencian merchant/usuario.
+	•	Tarjetas: Usuario 1:N Cards (virtual/physical); Card N:1 Cuenta.
+	•	Marketplace: Merchant 1:N Productos (futuro).
+	•	Kids & Teens: KidsTeens_Profile 1:1 Usuario menor; Tutor/Guardian 1:N KidsProfiles.
+	•	LayerShield: Usuario 1:1 Settings/Devices; Usuario 1:N Events (auditoría).
+	•	Notificaciones/Rewards: Usuario 1:N Notifications; Usuario 1:N Rewards (futuro).
+	•	Claves/estados: PK UUID; FK según relaciones; índices en email/merchantId/tokens; estados KYC (pending/verified); BNPL (approved/pending/paid/overdue); cuotas (pending/paid/late).
+
+18.4 Contratos de API (high-level)
+	•	Formato: JSON; headers bearer cuando aplica; errores estándar 400/401/403/404/422/500 con `{ message, errors? }`.
+	•	Auth: POST `/api/auth/login`, `/register`, `/refresh` → `{ user, tokens }`.
+	•	Accounts/Subaccounts: GET/POST `/api/accounts`; `/api/accounts/:id/subaccounts`; `/api/accounts/:id/transactions`.
+	•	CmLayerScore™: GET `/api/credit/score`; POST `/api/credit/score` (recalc).
+	•	IA Interest Rate™: POST `/api/interest/:accountId/simulate`, `/apply`.
+	•	BNPL: GET `/api/bnpl/merchants`, `/api/bnpl/orders`; POST `/api/bnpl/orders` (merchantId/amount/installments/qrData) → `{ order, installments }`.
+	•	QR-Pay Later RD™: (futuro) generar QR, consumir/confirmar QR; antifraude y firma de payload.
+	•	Kids & Teens: (futuro) perfil, metas, modo tutor; control de rol y permisos.
+	•	Marketplace: (futuro) comercios/productos; checkout BNPL/QR.
+	•	Tarjeta virtual: GET/POST `/api/cards`, PATCH status; protect/CVV dinámico via canal seguro.
+
+18.5 Matriz de Features (MVP, Post-MVP, Futuro)
+	•	MVP (P0–P1): Arquitectura modular, CmLayerScore™, IA Interest Rate™, LayerShield básico (MFA/device binding/límites), Pay in 3/4 RD, QR-Pay Later base, Tarjeta virtual Protect, Marketplace inicial.
+	•	Post-MVP (P2–P3): Kids & Teens Hub, Deals™, dashboard IA ampliado, recordatorios multicanal, recompensas básicas, transparencia BNPL avanzada.
+	•	Futuro (P4+): Rewards completos, panel merchants, seguros/servicios públicos, BaaS/API comercios, IA/riesgo avanzado.
+	•	Alineación con backlog P0–P4: Núcleo (Score, IA rate, LayerShield, Protect); Crédito flexible (Pay in 3/4, QR, Marketplace); Experiencia (Kids, Deals, dashboard IA); Operaciones/seguridad (notificaciones, observabilidad); Futuras extensiones (BaaS, seguros).
 
 ⸻
