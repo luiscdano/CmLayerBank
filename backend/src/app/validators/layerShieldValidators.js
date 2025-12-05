@@ -5,7 +5,20 @@ const settingsSchema = z.object({
   hiddenAccounts: z.array(z.string().uuid()).optional(),
   privacyRules: z.record(z.any()).optional(),
   dynamicLocks: z.record(z.any()).optional(),
-  biometricsPlaceholder: z.boolean().optional()
+  biometricsPlaceholder: z.boolean().optional(),
+  securityProfile: z
+    .object({
+      mfaEnabled: z.boolean().optional(),
+      deviceBinding: z.boolean().optional(),
+      trustedDevices: z.array(z.string()).optional(),
+      spendLimits: z
+        .object({
+          perTransaction: z.number().min(0).optional(),
+          daily: z.number().min(0).optional()
+        })
+        .optional()
+    })
+    .optional()
 });
 
 const ghostSchema = z.object({

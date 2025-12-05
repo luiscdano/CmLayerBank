@@ -548,3 +548,34 @@ Este blueprint es ahora parte oficial del objetivo del proyecto y servirá como 
 	•	Front vs Backend: frontend es estático y consume `https://cmlayerbank.com/api`; backend Node/Express es el foco principal de revisión y parches.
 
 ⸻
+
+Apéndice — Implementación del Blueprint (Resumen Operativo)
+
+Backlog priorizado (P0 → P4)
+	•	P0 Núcleo: Arquitectura modular (Revolut-style), CmLayerScore™, IA Interest Rate™, LayerShield™ (MFA, device binding, límites), tarjeta virtual Protect, análisis financiero inteligente (categorías/alertas).
+	•	P1 Crédito flexible: Pay in 3 / Pay in 4 RD, QR-Pay Later RD™, Marketplace dominicano + catálogo BNPL, CmLayer Deals™ (sugerencias BNPL/ofertas).
+	•	P2 Experiencia: Kids & Teens Hub, UX tipo Revolut (mobile-first), dashboard IA con score/IA Interest Rate visibles.
+	•	P3 Operaciones/engagement: recordatorios multicanal (WA/SMS/Email/Push), recompensas (niveles/cashback), ghost mode y privacidad.
+	•	P4 Observabilidad/compliance: métricas/logs, retención de datos, cifrado at-rest/in-transit, backups y políticas de datos.
+
+Propuesta UI/UX inicial
+	•	Flujo: Onboarding/KYC → Dashboard (saldo, score, IA rate, alertas) → BNPL (Pay in 3/4) → QR-Pay Later → Seguimiento de cuotas.
+	•	BNPL: selector de cuotas, desglose transparente, impacto en score, términos breves.
+	•	Score/IA: widget con score actual + factores; tarjeta IA Interest Rate con rango y recomendaciones.
+	•	Kid/Teens: home gamificada con metas, badges, tareas; modo tutor con aprobaciones.
+	•	Marketplace: grid de comercios (La Sirena, Jumbo, tech, moda, hogar) con CTA “Pay in 3/4”.
+	•	Tarjeta virtual: vista de tarjeta Protect con freeze/unfreeze, CVV dinámico, límites.
+
+Validación vs Roadmap
+	•	Fase 2 (Backend): requiere motor BNPL, CmLayerScore, IA Interest Rate, LayerShield reforzado, tarjetas y catálogo marketplace; añade colas/jobs y migraciones versionadas.
+	•	Fase 3 (Frontend): nuevas vistas BNPL/QR/score/marketplace/Kids, routing real y manejo de sesión/refresh.
+	•	Fase 4 (Móvil): portar BNPL/QR/score a app, cámara nativa para QR, push.
+	•	Infra: agregar tests/migraciones en CI/CD; ya existen workflows de seguridad.
+
+Plan profesional por fases
+	•	Fase 1 — Núcleo: modularización backend, CmLayerScore™ MVP, IA Interest Rate™ inicial, LayerShield básico (MFA + device binding + límites), tarjeta virtual Protect, endpoints de análisis financiero.
+	•	Fase 2 — Crédito flexible: motor Pay in 3/4 + schedules, recordatorios, transparencia; QR-Pay Later + payload firmado; marketplace/checkout BNPL.
+	•	Fase 3 — Experiencia: Kids & Teens Hub, UX mobile-first, dashboard IA y Deals™.
+	•	Fase 4 — Operaciones y seguridad: recompensas, multicanal, observabilidad, privacidad/datos, cifrado y backups.
+
+⸻

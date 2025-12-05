@@ -11,7 +11,7 @@ const validate = (schema) => (req, res, next) => {
 
 const issueSchema = z.object({
   accountId: z.string().uuid(),
-  type: z.enum(['debit', 'credit']).optional(),
+  type: z.enum(['debit', 'credit', 'virtual_protect']).optional(),
   brand: z.string().optional(),
   creditLimit: z.number().min(0).optional()
 });

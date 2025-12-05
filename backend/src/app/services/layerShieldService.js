@@ -13,7 +13,8 @@ class LayerShieldService {
       });
     }
     const events = await layerShieldRepository.listEvents(userId);
-    return { settings, events };
+    const securityProfile = this.extractSecurityProfile(settings);
+    return { settings, events, securityProfile };
   }
 
   async updateSettings(userId, payload) {
@@ -25,16 +26,18 @@ class LayerShieldService {
       biometricsPlaceholder: false
     };
 
+    const mergedLocks = this.mergeSecurityProfile(current.dynamicLocks, payload.securityProfile);
+
     const settings = await layerShieldRepository.upsertSettings(userId, {
       ghostMode: payload.ghostMode ?? current.ghostMode,
       hiddenAccounts: payload.hiddenAccounts ?? current.hiddenAccounts,
       privacyRules: payload.privacyRules ?? current.privacyRules,
-      dynamicLocks: payload.dynamicLocks ?? current.dynamicLocks,
+      dynamicLocks: payload.dynamicLocks ?? mergedLocks,
       biometricsPlaceholder:
         payload.biometricsPlaceholder ?? current.biometricsPlaceholder
     });
     await layerShieldRepository.logEvent(userId, 'settings_updated', payload);
-    return { settings };
+    return { settings, securityProfile: this.extractSecurityProfile(settings) };
   }
 
   async triggerGhostMode(userId, enabled) {
@@ -42,10 +45,43 @@ class LayerShieldService {
       ghostMode: enabled,
       hiddenAccounts: [],
       privacyRules: {},
-      dynamicLocks: {}
+      dynamicLocks: this.mergeSecurityProfile({}, {})
     });
     await layerShieldRepository.logEvent(userId, enabled ? 'ghost_enabled' : 'ghost_disabled');
     return settings;
+  }
+
+  extractSecurityProfile(settings) {
+    const locks = settings?.dynamicLocks || {};
+    const securityProfile = locks.securityProfile || {};
+    return {
+      mfaEnabled: Boolean(securityProfile.mfaEnabled),
+      deviceBinding: Boolean(securityProfile.deviceBinding),
+      trustedDevices: securityProfile.trustedDevices || [],
+      spendLimits: {
+        perTransaction: securityProfile.spendLimits?.perTransaction ?? 0,
+        daily: securityProfile.spendLimits?.daily ?? 0
+      }
+    };
+  }
+
+  mergeSecurityProfile(existingLocks = {}, requestedProfile = {}) {
+    const baseProfile = existingLocks.securityProfile || {};
+    return {
+      ...existingLocks,
+      securityProfile: {
+        mfaEnabled: requestedProfile?.mfaEnabled ?? baseProfile.mfaEnabled ?? false,
+        deviceBinding: requestedProfile?.deviceBinding ?? baseProfile.deviceBinding ?? false,
+        trustedDevices: requestedProfile?.trustedDevices ?? baseProfile.trustedDevices ?? [],
+        spendLimits: {
+          perTransaction:
+            requestedProfile?.spendLimits?.perTransaction ??
+            baseProfile?.spendLimits?.perTransaction ??
+            0,
+          daily: requestedProfile?.spendLimits?.daily ?? baseProfile?.spendLimits?.daily ?? 0
+        }
+      }
+    };
   }
 }
 

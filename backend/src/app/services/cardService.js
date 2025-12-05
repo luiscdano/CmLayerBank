@@ -12,6 +12,7 @@ class CardService {
       throw error;
     }
 
+    const isVirtualProtect = payload.type === 'virtual_protect';
     const card = await cardRepository.create({
       userId,
       accountId: account.id,
@@ -19,7 +20,13 @@ class CardService {
       brand: payload.brand || 'VISA',
       last4: generateLast4(),
       creditLimit: payload.creditLimit || 0,
-      metadata: { issuedAt: new Date().toISOString() }
+      metadata: {
+        issuedAt: new Date().toISOString(),
+        protect: isVirtualProtect,
+        features: isVirtualProtect
+          ? { cvvRotating: true, freezeByDefault: false, onlineOnly: true }
+          : {}
+      }
     });
     return this.serialize(card);
   }
