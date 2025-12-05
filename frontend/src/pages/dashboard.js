@@ -3,6 +3,7 @@ export const DashboardPage = (state = {}) => {
   const aiRate = state.aiRate?.annualRate
     ? `${(state.aiRate.annualRate * 100).toFixed(2)}%`
     : '—';
+  const insights = state.insights;
   return `
   <section class="grid two">
     <div class="card metric-card">
@@ -46,10 +47,20 @@ export const DashboardPage = (state = {}) => {
     </div>
     <div class="card">
       <p class="tag">Alertas</p>
-      <ul class="bullets">
-        <li>Transparencia de Pay in 3/4</li>
-        <li>Impacto en score y recordatorios</li>
-      </ul>
+      ${
+        insights
+          ? `
+        <ul class="bullets">
+          <li>Net 30d: ${insights.summary ? insights.summary.net : '—'}</li>
+          ${(insights.alerts || []).map((a) => `<li>${a}</li>`).join('')}
+        </ul>
+        <p class="tag">Sugerencias</p>
+        <ul class="bullets">
+          ${(insights.suggestions || []).map((s) => `<li>${s}</li>`).join('')}
+        </ul>
+      `
+          : '<p class="muted">Sin insights aún.</p>'
+      }
     </div>
   </section>
 `;

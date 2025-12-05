@@ -9,6 +9,7 @@ import { CardsPage } from './pages/cards.js';
 import { palette } from './ui/theme.js';
 import { api, authApi, scoreApi, aiRateApi, setToken } from './api/client.js';
 import { protectCardApi } from './api/cards.js';
+import { insightsApi } from './api/client.js';
 
 const app = document.getElementById('app');
 
@@ -27,7 +28,8 @@ const state = {
   session: null,
   score: null,
   aiRate: null,
-  cards: []
+  cards: [],
+  insights: null
 };
 
 const render = () => {
@@ -95,6 +97,7 @@ const fetchSessionData = async () => {
     await fetchScore();
     await fetchAiRate();
     await fetchCards();
+    await fetchInsights();
   } catch (error) {
     // si falla, limpiar sesión
     localStorage.removeItem('cmlayer_token');
@@ -132,6 +135,16 @@ const fetchCards = async () => {
     state.cards = data || [];
   } catch (error) {
     state.cards = [];
+  }
+};
+
+const fetchInsights = async () => {
+  if (!state.session?.token) return;
+  try {
+    const data = await insightsApi.get();
+    state.insights = data;
+  } catch (error) {
+    state.insights = null;
   }
 };
 
