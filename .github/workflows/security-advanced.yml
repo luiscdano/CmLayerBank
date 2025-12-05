@@ -227,6 +227,43 @@ jobs:
             backend/dependency-audit.json
             backend/dependency-matrix-summary.json
 
+  unit_tests_backend:
+    name: Backend Unit Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 10s --health-timeout 5s --health-retries 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install dependencies (scripts off)
+        env:
+          NPM_CONFIG_IGNORE_SCRIPTS: "true"
+        run: npm ci --ignore-scripts --no-audit --prefer-offline
+
+      - name: Run unit tests (BNPL + QR)
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/cmlayerbank_test
+        run: npm test -- --runInBand --testPathPattern=unit
+
   notify:
     name: Notify on Failure (PR)
     runs-on: ubuntu-latest
