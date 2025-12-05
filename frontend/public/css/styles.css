@@ -161,6 +161,21 @@ input:focus {
   letter-spacing: 0.06em;
 }
 
+.chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.chip {
+  border-radius: 999px;
+  padding: 10px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.05);
+  color: #eaf1ff;
+  cursor: pointer;
+}
+
 .positive {
   color: #6be3a4;
 }
