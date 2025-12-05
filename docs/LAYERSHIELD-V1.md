@@ -20,3 +20,8 @@
 - Validar fingerprint de dispositivo y tokens de confianza.
 - Limitar intentos, antifraude y expiración de códigos.
 - Asociar MFA y device binding a acciones sensibles (BNPL, tarjetas, cambios de límites).
+
+## Kids & Teens — Controles (v1)
+- Todas las operaciones Kids requieren autenticación del tutor.
+- Cambios de límites/reglas Kids pueden requerir MFA (LayerShield) en versiones posteriores.
+- BNPL no está permitido en cuentas Kids; se recomienda registrar operaciones Kids como eventos informativos en LayerShield.

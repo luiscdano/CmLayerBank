@@ -37,6 +37,11 @@ Calcular un score basado en comportamiento reciente para ofrecer productos (BNPL
   - `explained`: factores ordenados por contribución (peso * valor).
 - Uso: se devuelve en `/api/credit/score` y se propaga a IA Interest Rate™ para pricing v2.
 
+## Kids & Teens — Impacto en Score (lineamientos iniciales)
+- No se otorga crédito directo en cuentas Kids; no impacta negativamente al tutor por defecto.
+- Comportamiento positivo supervisado puede aportar un delta leve al tutor (+2 a +5) en versiones posteriores.
+- Operaciones Kids no deben activar BNPL; los movimientos se limitan a saldo precargado y reglas del tutor.
+
 ## Persistencia
 - Tabla `credit_scores` y `credit_score_history` (historial).
 - Servicio: `creditScoreService` (`src/app/services/creditScoreService.js`) con `deriveFactors` y `computeScore`.
