@@ -4,7 +4,9 @@ import { HomePage } from './pages/home.js';
 import { DashboardPage } from './pages/dashboard.js';
 import { BnplPage } from './pages/bnpl.js';
 import { QrPage } from './pages/qr.js';
-import { KidsPage } from './pages/kids.js';
+import { KidsHomePage } from './pages/kids-home.js';
+import { KidsMissionsPage } from './pages/kids-missions.js';
+import { TutorKidsPage } from './pages/kids-tutor.js';
 import { CardsPage } from './pages/cards.js';
 import { palette } from './ui/theme.js';
 import { api, authApi, scoreApi, aiRateApi, setToken } from './api/client.js';
@@ -13,6 +15,7 @@ import { insightsApi } from './api/client.js';
 import { bnplApi } from './api/bnpl.js';
 import { mfaApi } from './api/layershield.js';
 import { qrApi } from './api/qr.js';
+import { kidsApi } from './api/kids.js';
 
 const app = document.getElementById('app');
 
@@ -22,7 +25,9 @@ const ROUTES = {
   dashboard: DashboardPage,
   bnpl: BnplPage,
   qr: QrPage,
-  kids: KidsPage,
+  kids: KidsHomePage,
+  'kids-missions': KidsMissionsPage,
+  'kids-tutor': TutorKidsPage,
   cards: CardsPage
 };
 
@@ -35,12 +40,13 @@ const state = {
   insights: null,
   bnplOrders: [],
   merchants: [],
-  qrResult: null
+  qrResult: null,
+  kids: { guardian: null, accounts: [] }
 };
 
 const render = () => {
   if (!app) return;
-  const nav = Nav({ current: state.view, views: Object.keys(ROUTES) });
+    const nav = Nav({ current: state.view, views: Object.keys(ROUTES) });
   const renderPage = async () => {
     const pageFactory = ROUTES[state.view] || HomePage;
     const pageContent =
@@ -90,6 +96,64 @@ const render = () => {
         }
       });
     }
+
+    const createKidForm = document.getElementById('create-kid-form');
+    if (createKidForm) {
+      createKidForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const form = new FormData(createKidForm);
+        try {
+          await kidsApi.createAccount({
+            childName: form.get('childName'),
+            nickname: form.get('nickname'),
+            currency: form.get('currency') || 'DOP'
+          });
+          await fetchKids();
+          render();
+        } catch (error) {
+          alert(error.message || 'No se pudo crear la cuenta Kids');
+        }
+      });
+    }
+
+    document.querySelectorAll('.kid-rules-form').forEach((formEl) => {
+      formEl.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const form = new FormData(formEl);
+        const childId = formEl.dataset.childId;
+        try {
+          await kidsApi.updateRules(childId, {
+            maxAmount: Number(form.get('maxAmount') || 0),
+            allowedCategories: form.get('allowedCategories')?.split(',').map((c) => c.trim()).filter(Boolean) || [],
+            blockedCategories: form.get('blockedCategories')?.split(',').map((c) => c.trim()).filter(Boolean) || []
+          });
+          await fetchKids();
+          render();
+        } catch (error) {
+          alert(error.message || 'No se pudo actualizar reglas');
+        }
+      });
+    });
+
+    const movementForm = document.getElementById('kid-movement-form');
+    if (movementForm) {
+      movementForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const form = new FormData(movementForm);
+        const childId = form.get('childId');
+        try {
+          await kidsApi.recordMovement(childId, {
+            amount: Number(form.get('amount') || 0),
+            category: form.get('category') || '',
+            description: form.get('description') || ''
+          });
+          await fetchKids();
+          render();
+        } catch (error) {
+          alert(error.message || 'No se pudo registrar movimiento');
+        }
+      });
+    }
   };
 
   renderPage();
@@ -105,6 +169,7 @@ const fetchSessionData = async () => {
     await fetchCards();
     await fetchInsights();
     await fetchBnpl();
+    await fetchKids();
   } catch (error) {
     // si falla, limpiar sesión
     localStorage.removeItem('cmlayer_token');
@@ -170,6 +235,15 @@ const fetchBnpl = async () => {
   }
 };
 
+const fetchKids = async () => {
+  if (!state.session?.token) return;
+  try {
+    const data = await kidsApi.listAccounts();
+    state.kids = data || { guardian: null, accounts: [] };
+  } catch (error) {
+    state.kids = { guardian: null, accounts: [] };
+  }
+};
 const scanQrPayload = async (qrData) => {
   if (!state.session?.token) return;
   try {
