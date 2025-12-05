@@ -81,6 +81,26 @@ class CreditScoreService {
 
     return { puntualidad, volumen, categorias };
   }
+
+  async applyBnplOutcome(userId, outcome) {
+    const current = await this.getScore(userId);
+    const baseScore = current?.score?.score ?? 500;
+    const factors = current?.score?.factors || { puntualidad: 0.5, volumen: 0.5, categorias: 0.5 };
+
+    let delta = 0;
+    if (outcome === 'on_time') delta = 5;
+    if (outcome === 'late') delta = -8;
+    if (outcome === 'missed') delta = -12;
+
+    const adjusted = Math.max(300, Math.min(850, baseScore + delta));
+    const stored = await creditScoreRepository.upsertScore({
+      userId,
+      score: Number(adjusted.toFixed(2)),
+      factors
+    });
+    const history = await creditScoreRepository.listHistory(userId);
+    return { score: stored, history, appliedDelta: delta };
+  }
 }
 
 const creditScoreService = new CreditScoreService();

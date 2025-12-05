@@ -5,6 +5,8 @@ import accountRepository from '../../domain/repositories/accountRepository.js';
 import interestService from '../services/interestService.js';
 import qrTransactionRepository from '../../domain/repositories/qrTransactionRepository.js';
 
+const BNPL_SCORE_MIN = Number(process.env.BNPL_SCORE_MIN || 450);
+
 export const scanQr = async (req, res) => {
   try {
     const payload = req.body || {};
@@ -43,7 +45,7 @@ export const createBnplFromQr = async (req, res) => {
     // Valida score y tasa IA simple
     const scoreData = await creditScoreService.getScore(req.user.id);
     const score = scoreData?.score?.score ?? 500;
-    if (score < 450) {
+    if (score < BNPL_SCORE_MIN) {
       return res.status(400).json({ message: 'Score insuficiente para BNPL vía QR' });
     }
 

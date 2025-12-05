@@ -15,6 +15,15 @@ Calcular un score basado en comportamiento reciente para ofrecer productos (BNPL
 ## Rango
 - Score de 400 a 800 (se deriva de un valor 0–1 ponderado y se proyecta a 400–800).
 
+## Política BNPL (score guard y deltas)
+- Umbral mínimo para BNPL vía QR: `BNPL_SCORE_MIN` (env), default 450.
+- Política de impacto simple (implementada en `creditScoreService.applyBnplOutcome`):
+  - `on_time` → +5 pts
+  - `late` → -8 pts
+  - `missed` → -12 pts
+  - Se conserva el rango 300–850 tras aplicar deltas.
+  - Factores se mantienen; solo se ajusta el valor del score guardando historial.
+
 ## Persistencia
 - Tabla `credit_scores` y `credit_score_history` (historial).
 - Servicio: `creditScoreService` (`src/app/services/creditScoreService.js`) con `deriveFactors` y `computeScore`.
