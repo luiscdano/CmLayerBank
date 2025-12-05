@@ -436,6 +436,21 @@ const bnplInstallmentsTable = `
   );
 `;
 
+const qrTransactionsTable = `
+  CREATE TABLE IF NOT EXISTS qr_transactions (
+    id UUID PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    merchant_id UUID REFERENCES bnpl_merchants(id) ON DELETE SET NULL,
+    payload JSONB NOT NULL DEFAULT '{}'::jsonb,
+    amount NUMERIC(18,2) NOT NULL DEFAULT 0,
+    currency TEXT NOT NULL DEFAULT 'DOP',
+    status TEXT NOT NULL DEFAULT 'scanned',
+    type TEXT NOT NULL DEFAULT 'scan',
+    metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  );
+`;
+
 export const initializeDatabase = async () => {
   await db.query(usersTable);
   await db.query(accountsTable);
@@ -471,6 +486,7 @@ export const initializeDatabase = async () => {
   await db.query(bnplMerchantsTable);
   await db.query(bnplOrdersTable);
   await db.query(bnplInstallmentsTable);
+  await db.query(qrTransactionsTable);
   await db.query(
     `ALTER TABLE account_transactions ADD COLUMN IF NOT EXISTS reference TEXT;`
   );

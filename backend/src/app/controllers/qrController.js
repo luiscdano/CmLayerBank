@@ -3,11 +3,24 @@ import bnplService from '../services/bnplService.js';
 import creditScoreService from '../services/creditScoreService.js';
 import accountRepository from '../../domain/repositories/accountRepository.js';
 import interestService from '../services/interestService.js';
+import qrTransactionRepository from '../../domain/repositories/qrTransactionRepository.js';
 
 export const scanQr = async (req, res) => {
   try {
     const payload = req.body || {};
     const result = await qrService.validate(payload);
+
+    await qrTransactionRepository.log({
+      userId: req.user.id,
+      merchantId: result.merchant.id,
+      payload,
+      amount: result.amount,
+      currency: result.currency,
+      status: 'validated',
+      type: 'scan',
+      metadata: { checksumPreview: payload.checksum?.slice(0, 8) }
+    });
+
     return res.json({
       valid: true,
       merchant: result.merchant,
@@ -49,6 +62,17 @@ export const createBnplFromQr = async (req, res) => {
 
     const order = await bnplService.createOrder(req.user.id, { qrData: payload });
 
+    await qrTransactionRepository.log({
+      userId: req.user.id,
+      merchantId: result.merchant.id,
+      payload,
+      amount: result.amount,
+      currency: result.currency,
+      status: 'bnpl_created',
+      type: 'bnpl',
+      metadata: { orderId: order.id, checksumPreview: payload.checksum?.slice(0, 8) }
+    });
+
     return res.status(201).json({
       order,
       aiRate,
@@ -56,5 +80,14 @@ export const createBnplFromQr = async (req, res) => {
     });
   } catch (error) {
     return res.status(error.status || 500).json({ message: error.message || 'No se pudo crear BNPL desde QR' });
+  }
+};
+
+export const listHistory = async (req, res) => {
+  try {
+    const rows = await qrTransactionRepository.listByUser(req.user.id);
+    return res.json({ items: rows });
+  } catch (error) {
+    return res.status(500).json({ message: error.message || 'No se pudo obtener historial de QR' });
   }
 };
