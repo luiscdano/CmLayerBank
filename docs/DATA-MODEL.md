@@ -16,8 +16,11 @@ Definir el esquema conceptual que guiará migraciones y persistencia para las ca
 - **Card**: PK `id`; FK `user_id`, `account_id`; campos: type (debit/credit/virtual_protect), brand, last4, status, credit_limit, metadata, created_at, updated_at.
 - **Merchant**: PK `id`; campos: name, category, qr_payload (json), created_at.
 - **Product** (futuro): PK `id`; FK `merchant_id`; campos: name, price, currency, metadata.
-- **KidsTeensProfile**: PK `id`; FK `user_id`; campos: guardian_id, limits, missions (json), status.
-- **Tutor/Guardian**: representado por `user` con rol tutor y relación con KidsTeensProfile (1:N).
+- **Kids (MVP supervisado)**:
+  - ChildAccount: PK `id`; FK `guardian_id` (users.id); campos: child_name, nickname, balance, currency, spending_rules (json), created_at.
+  - Guardian: PK `id`; FK `user_id` (users.id); relación tutor/menor y datos de contacto.
+  - ChildRule: PK `id`; FK `child_account_id`; campos: max_amount, allowed_categories[], blocked_categories[], schedule (json).
+  - ChildGoal: PK `id`; FK `child_account_id`; campos: title, target_amount, progress, reward, status, created_at.
 - **LayerShieldSettings**: PK `user_id`; campos: ghost_mode, hidden_accounts, privacy_rules, dynamic_locks/securityProfile, biometrics_placeholder, updated_at.
 - **LayerShieldEvent**: PK `id`; FK `user_id`; campos: type, metadata, created_at.
 - **Device** (futuro): PK `id`; FK `user_id`; campos: device_fingerprint, name, trust_level, last_seen.
