@@ -135,3 +135,31 @@ const hydrate = async () => {
 };
 
 hydrate();
+
+// Eventos globales para acciones MFA/Device binding
+document.addEventListener('click', async (e) => {
+  const action = e.target?.dataset?.action;
+  if (!action) return;
+  if (action === 'mfa') {
+    try {
+      await mfaApi.request();
+      const code = prompt('Ingresa el código MFA (mock 6 dígitos)');
+      if (code) {
+        await mfaApi.verify(code);
+        alert('MFA verificado');
+      }
+    } catch (error) {
+      alert(error.message || 'Error MFA');
+    }
+  }
+  if (action === 'bind-device') {
+    try {
+      const name = prompt('Nombre del dispositivo');
+      await mfaApi.bindDevice(name || 'device');
+      alert('Dispositivo vinculado (mock)');
+    } catch (error) {
+      alert(error.message || 'Error vinculando dispositivo');
+    }
+  }
+});
+import { mfaApi } from './api/layershield.js';

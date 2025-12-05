@@ -33,6 +33,8 @@ export const DashboardPage = (state = {}) => {
         <button class="chip secondary" data-view="qr">Escanear QR</button>
         <button class="chip ghost" data-view="kids">Kids & Teens</button>
         <button class="chip secondary" data-view="cards">Tarjeta virtual</button>
+        <button class="chip ghost" data-action="mfa">MFA</button>
+        <button class="chip secondary" data-action="bind-device">Vincular dispositivo</button>
       </div>
     </div>
   </section>

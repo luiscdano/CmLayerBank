@@ -1,4 +1,5 @@
 import layerShieldRepository from '../../domain/repositories/layerShieldRepository.js';
+import crypto from 'node:crypto';
 
 class LayerShieldService {
   async getSettings(userId) {
@@ -49,6 +50,28 @@ class LayerShieldService {
     });
     await layerShieldRepository.logEvent(userId, enabled ? 'ghost_enabled' : 'ghost_disabled');
     return settings;
+  }
+
+  async generateMfaCode(userId) {
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    await layerShieldRepository.logEvent(userId, 'mfa_code_generated', { codePreview: code.slice(0, 2) });
+    return { code, expiresIn: 300 };
+  }
+
+  async verifyMfaCode(userId, code) {
+    if (!/^\d{6}$/.test(code || '')) {
+      const error = new Error('Código MFA inválido');
+      error.status = 400;
+      throw error;
+    }
+    await layerShieldRepository.logEvent(userId, 'mfa_verified', { codePreview: code.slice(0, 2) });
+    return { verified: true };
+  }
+
+  async bindDevice(userId, deviceName) {
+    const deviceId = crypto.randomUUID();
+    await layerShieldRepository.logEvent(userId, 'device_bound', { deviceId, deviceName });
+    return { deviceId, deviceName, trusted: true };
   }
 
   extractSecurityProfile(settings) {
