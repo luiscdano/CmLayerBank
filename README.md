@@ -39,22 +39,6 @@ El propósito de este documento es presentar una visión consolidada, profesiona
 		•	KYC/AML y Riesgo
 		•	IA Responsable
 	18.	Arquitectura Técnica Detallada
-	14.	Blueprint de Innovación y Nuevas Funcionalidades
-	15.	Seguridad y Cumplimiento
-	16.	Identidad Institucional de CmLayerBank
-		•	Misión
-		•	Visión
-		•	Valores
-		•	Diferenciación respecto a la banca dominicana
-	17.	Políticas Institucionales (/docs)
-		•	Política de Ética e Integridad
-		•	Política de Privacidad y Protección de Datos
-		•	Política de Seguridad LayerShield™
-		•	Política de Inclusión y Accesibilidad
-		•	Política de Transparencia BNPL (Pay in 3/4 RD)
-		•	Política KYC/AML y Riesgo
-		•	Política de IA Responsable
-	18.	Arquitectura Técnica Detallada
 	19.	IA Avanzada — Roadmap Estratégico de Inteligencia Artificial
 
 ⸻
