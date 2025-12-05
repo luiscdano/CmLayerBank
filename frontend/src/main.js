@@ -1,7 +1,7 @@
 const app = document.getElementById('app');
 const API_BASE = window.API_BASE || '';
 
-const VIEWS = ['home', 'dashboard', 'transferencias', 'ahorros', 'cajas', 'configuracion', 'modo-fantasma'];
+const VIEWS = ['home', 'dashboard', 'bnpl', 'transferencias', 'ahorros', 'cajas', 'configuracion', 'modo-fantasma'];
 
 const state = {
   session: null,
@@ -12,7 +12,9 @@ const state = {
     goals: [],
     cards: [],
     layershield: null,
-    analysis: null
+    analysis: null,
+    bnplOrders: [],
+    merchants: []
   }
 };
 
@@ -67,15 +69,17 @@ const loginOrRegister = async (email, password) => {
 };
 
 const loadData = async () => {
-  const [accounts, dashboard, goals, cards, layershield, analysis] = await Promise.all([
+  const [accounts, dashboard, goals, cards, layershield, analysis, bnplOrders, merchants] = await Promise.all([
     api('/api/accounts').catch(() => []),
     api('/api/dashboard-ai').catch(() => null),
     api('/api/goals').catch(() => []),
     api('/api/cards').catch(() => []),
     api('/api/layershield').catch(() => null),
-    api('/api/analysis/snapshot').catch(() => null)
+    api('/api/analysis/snapshot').catch(() => null),
+    api('/api/bnpl/orders').catch(() => []),
+    api('/api/bnpl/merchants').catch(() => [])
   ]);
-  state.data = { accounts, dashboard, goals, cards, layershield, analysis };
+  state.data = { accounts, dashboard, goals, cards, layershield, analysis, bnplOrders, merchants };
 };
 
 const renderStatus = (message) => {
@@ -335,6 +339,108 @@ const renderDashboardView = () => {
   `;
 };
 
+const renderBnpl = () => {
+  const merchants = state.data.merchants || [];
+  const orders = state.data.bnplOrders || [];
+  const merchantOptions = merchants
+    .map((m) => `<option value="${m.id}">${m.name} · ${m.category}</option>`)
+    .join('');
+
+  return `
+    <section class="grid two">
+      <div class="card">
+        <p class="tag">Marketplace BNPL</p>
+        <div class="grid two">
+          ${merchants
+            .map(
+              (m) => `
+            <div class="card">
+              <p class="label">${m.name}</p>
+              <p class="subhead">${m.category}</p>
+              <p class="muted">QR listo para Pay in 3/4</p>
+            </div>
+          `
+            )
+            .join('') || '<p class="muted">Sin comercios cargados.</p>'}
+        </div>
+      </div>
+      <div class="card">
+        <p class="tag">Crear BNPL (Pay in 3/4)</p>
+        <form class="form" id="bnpl-form">
+          <label>Comercio
+            <select name="merchantId">${merchantOptions}</select>
+          </label>
+          <label>Monto (DOP)
+            <input type="number" step="0.01" name="amount" required />
+          </label>
+          <label>Cuotas
+            <select name="installments">
+              <option value="3">Pay in 3</option>
+              <option value="4">Pay in 4</option>
+            </select>
+          </label>
+          <label>Descripción
+            <input type="text" name="description" placeholder="Compra BNPL" />
+          </label>
+          <button class="btn primary" type="submit">Crear BNPL</button>
+        </form>
+        <hr style="border-color: rgba(255,255,255,0.05); margin: 12px 0;" />
+        <p class="tag">QR-Pay Later</p>
+        <form class="form" id="bnpl-qr-form">
+          <label>Payload QR (JSON)
+            <input type="text" name="qrData" placeholder='{"merchantId":"...","amount":1200}' />
+          </label>
+          <button class="btn secondary" type="submit">Pagar con QR</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="card">
+      <p class="tag">Órdenes BNPL</p>
+      ${
+        orders.length
+          ? orders
+              .map(
+                (o) => `
+          <div class="goal">
+            <div class="goal-head">
+              <p>${o.metadata?.merchantName || 'Comercio'}</p>
+              <p class="goal-amount">${formatCurrency(o.amount)}</p>
+            </div>
+            <p class="muted">${o.installments} cuotas · ${o.status}</p>
+            <ul class="bullets">
+              ${(o.installments || [])
+                .map(
+                  (i) =>
+                    `<li>Cuota ${i.number} · vence ${i.dueDate} · ${formatCurrency(i.amount)} (${
+                      i.status
+                    })</li>`
+                )
+                .join('')}
+            </ul>
+            <div class="progress">
+              <div class="bar" style="width:${Math.min(
+                100,
+                Math.round(
+                  ((o.installments?.filter((i) => i.status === 'paid').length || 0) /
+                    (o.installments?.length || 1)) *
+                    100
+                )
+              )}%"></div>
+            </div>
+            <p class="goal-progress">Cuotas pendientes: ${
+              (o.installments || []).filter((i) => i.status !== 'paid').length
+            }</p>
+          </div>
+        `
+              )
+              .join('')
+          : '<p class="muted">Aún no tienes órdenes BNPL.</p>'
+      }
+    </section>
+  `;
+};
+
 const renderTransferencias = () => {
   const accounts = state.data.accounts || [];
   const options = accounts.map((acc) => `<option value="${acc.id}">${acc.name} (${formatCurrency(acc.balance)})</option>`).join('');
@@ -461,6 +567,8 @@ const renderViewContent = () => {
       return renderHome();
     case 'dashboard':
       return renderDashboardView();
+    case 'bnpl':
+      return renderBnpl();
     case 'transferencias':
       return renderTransferencias();
     case 'ahorros':
@@ -561,6 +669,45 @@ const renderShell = () => {
         renderShell();
       } catch (error) {
         alert(error.message || 'No se pudo emitir la tarjeta');
+      }
+    });
+  }
+
+  const bnplForm = document.getElementById('bnpl-form');
+  if (bnplForm) {
+    bnplForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const form = new FormData(bnplForm);
+      const payload = {
+        merchantId: form.get('merchantId') || undefined,
+        amount: Number(form.get('amount') || 0),
+        installments: form.get('installments'),
+        description: form.get('description')
+      };
+      try {
+        await api('/api/bnpl/orders', { method: 'POST', body: JSON.stringify(payload) });
+        await loadData();
+        alert('BNPL creado');
+        renderShell();
+      } catch (error) {
+        alert(error.message || 'No se pudo crear el BNPL');
+      }
+    });
+  }
+
+  const bnplQrForm = document.getElementById('bnpl-qr-form');
+  if (bnplQrForm) {
+    bnplQrForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const form = new FormData(bnplQrForm);
+      const qrData = form.get('qrData');
+      try {
+        await api('/api/bnpl/orders', { method: 'POST', body: JSON.stringify({ qrData }) });
+        await loadData();
+        alert('BNPL vía QR creado');
+        renderShell();
+      } catch (error) {
+        alert(error.message || 'No se pudo procesar el QR');
       }
     });
   }

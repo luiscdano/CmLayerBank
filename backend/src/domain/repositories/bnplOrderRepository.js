@@ -1,0 +1,77 @@
+import crypto from 'node:crypto';
+import db from '../../infrastructure/database/client.js';
+import BnplOrder from '../entities/BnplOrder.js';
+import BnplInstallment from '../entities/BnplInstallment.js';
+
+const mapOrder = (row) =>
+  new BnplOrder({
+    id: row.id,
+    userId: row.user_id,
+    merchantId: row.merchant_id,
+    amount: row.amount,
+    installments: row.installments,
+    description: row.description,
+    status: row.status,
+    metadata: row.metadata,
+    createdAt: row.created_at
+  });
+
+const mapInstallment = (row) =>
+  new BnplInstallment({
+    id: row.id,
+    orderId: row.order_id,
+    number: row.number,
+    dueDate: row.due_date,
+    amount: row.amount,
+    status: row.status,
+    paidAt: row.paid_at,
+    createdAt: row.created_at
+  });
+
+const bnplOrderRepository = {
+  async createOrder({ userId, merchantId, amount, installments, description, metadata }) {
+    const id = crypto.randomUUID();
+    const res = await db.query(
+      `INSERT INTO bnpl_orders (id, user_id, merchant_id, amount, installments, description, metadata)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
+       RETURNING *;`,
+      [id, userId, merchantId, amount, installments, description ?? null, metadata || {}]
+    );
+    return mapOrder(res.rows[0]);
+  },
+
+  async createInstallments(orderId, schedule) {
+    const rows = [];
+    for (const item of schedule) {
+      const id = crypto.randomUUID();
+      const res = await db.query(
+        `INSERT INTO bnpl_installments (id, order_id, number, due_date, amount, status)
+         VALUES ($1, $2, $3, $4, $5, $6) RETURNING *;`,
+        [id, orderId, item.number, item.dueDate, item.amount, item.status || 'pending']
+      );
+      rows.push(mapInstallment(res.rows[0]));
+    }
+    return rows;
+  },
+
+  async listByUser(userId) {
+    const res = await db.query(
+      `SELECT * FROM bnpl_orders WHERE user_id = $1 ORDER BY created_at DESC LIMIT 50;`,
+      [userId]
+    );
+    const orders = res.rows.map(mapOrder);
+    const orderIds = orders.map((o) => o.id);
+    if (!orderIds.length) return [];
+    const inst = await db.query(
+      `SELECT * FROM bnpl_installments WHERE order_id = ANY($1::uuid[]) ORDER BY number;`,
+      [orderIds]
+    );
+    const grouped = inst.rows.map(mapInstallment);
+    return orders.map((o) => ({
+      ...o,
+      installments: grouped.filter((i) => i.orderId === o.id)
+    }));
+  }
+};
+
+export default bnplOrderRepository;

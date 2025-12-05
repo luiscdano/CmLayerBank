@@ -399,6 +399,43 @@ const simulatorHistoryTable = `
   );
 `;
 
+const bnplMerchantsTable = `
+  CREATE TABLE IF NOT EXISTS bnpl_merchants (
+    id UUID PRIMARY KEY,
+    name TEXT NOT NULL,
+    category TEXT NOT NULL,
+    qr_payload JSONB NOT NULL DEFAULT '{}'::jsonb,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  );
+`;
+
+const bnplOrdersTable = `
+  CREATE TABLE IF NOT EXISTS bnpl_orders (
+    id UUID PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    merchant_id UUID REFERENCES bnpl_merchants(id) ON DELETE SET NULL,
+    amount NUMERIC(18,2) NOT NULL,
+    installments INTEGER NOT NULL,
+    description TEXT,
+    status TEXT NOT NULL DEFAULT 'approved',
+    metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  );
+`;
+
+const bnplInstallmentsTable = `
+  CREATE TABLE IF NOT EXISTS bnpl_installments (
+    id UUID PRIMARY KEY,
+    order_id UUID NOT NULL REFERENCES bnpl_orders(id) ON DELETE CASCADE,
+    number INTEGER NOT NULL,
+    due_date DATE NOT NULL,
+    amount NUMERIC(18,2) NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending',
+    paid_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  );
+`;
+
 export const initializeDatabase = async () => {
   await db.query(usersTable);
   await db.query(accountsTable);
@@ -431,6 +468,9 @@ export const initializeDatabase = async () => {
   await db.query(layershieldEventsTable);
   await db.query(aiDashboardsTable);
   await db.query(simulatorHistoryTable);
+  await db.query(bnplMerchantsTable);
+  await db.query(bnplOrdersTable);
+  await db.query(bnplInstallmentsTable);
   await db.query(
     `ALTER TABLE account_transactions ADD COLUMN IF NOT EXISTS reference TEXT;`
   );

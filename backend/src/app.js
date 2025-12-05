@@ -25,6 +25,7 @@ import cardRoutes from './app/routes/cardRoutes.js';
 import autoSavingsRoutes from './app/routes/autoSavingsRoutes.js';
 import interestRoutes from './app/routes/interestRoutes.js';
 import financialAnalysisRoutes from './app/routes/financialAnalysisRoutes.js';
+import bnplRoutes from './app/routes/bnplRoutes.js';
 
 const app = express();
 
@@ -68,6 +69,7 @@ app.use('/api/cards', cardRoutes);
 app.use('/api/auto-savings', autoSavingsRoutes);
 app.use('/api/interest', interestRoutes);
 app.use('/api/analysis', financialAnalysisRoutes);
+app.use('/api/bnpl', bnplRoutes);
 
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', service: config.app.name });
