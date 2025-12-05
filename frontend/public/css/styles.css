@@ -184,6 +184,24 @@ input:focus {
   color: #ff7b7b;
 }
 
+.hero h1 {
+  font-size: clamp(26px, 4vw, 36px);
+  line-height: 1.2;
+}
+
+@media (max-width: 768px) {
+  body {
+    padding: 16px 8px;
+  }
+  .hero,
+  .topbar {
+    flex-direction: column;
+  }
+  .tabs {
+    overflow-x: auto;
+  }
+}
+
 .hint {
   margin: 4px 0 0 0;
   color: #9aaccf;

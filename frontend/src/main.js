@@ -12,6 +12,7 @@ const app = document.getElementById('app');
 
 const ROUTES = {
   home: HomePage,
+  login: () => import('./pages/login.js').then((m) => m.LoginPage()),
   dashboard: DashboardPage,
   bnpl: BnplPage,
   qr: QrPage,
@@ -26,20 +27,38 @@ const state = {
 const render = () => {
   if (!app) return;
   const nav = Nav({ current: state.view, views: Object.keys(ROUTES) });
-  const Page = ROUTES[state.view] || HomePage;
-  const pageContent = Page();
-  app.innerHTML = appLayout({
-    nav,
-    content: pageContent,
-    palette
-  });
+  const renderPage = async () => {
+    const pageFactory = ROUTES[state.view] || HomePage;
+    const pageContent =
+      typeof pageFactory === 'function' && pageFactory.constructor.name === 'AsyncFunction'
+        ? await pageFactory()
+        : typeof pageFactory === 'function'
+        ? pageFactory()
+        : HomePage();
 
-  document.querySelectorAll('[data-view]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      state.view = btn.dataset.view;
-      render();
+    app.innerHTML = appLayout({
+      nav,
+      content: pageContent,
+      palette
     });
-  });
+
+    document.querySelectorAll('[data-view]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.view = btn.dataset.view;
+        render();
+      });
+    });
+
+    const loginForm = document.getElementById('login-form');
+    if (loginForm) {
+      loginForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        alert('Modo visual: la lógica de login se habilitará en fases posteriores.');
+      });
+    }
+  };
+
+  renderPage();
 };
 
 render();
