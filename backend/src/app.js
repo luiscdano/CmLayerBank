@@ -27,11 +27,16 @@ import interestRoutes from './app/routes/interestRoutes.js';
 
 const app = express();
 
-const allowedOrigins = [
+// CORS allowlist: use env CORS_ORIGINS (comma-separated) or fall back to known domains.
+const defaultOrigins = [
   'https://cmlayerbank.com',
   'https://www.cmlayerbank.com',
   'https://luiscdano.github.io'
 ];
+const allowedOrigins = (process.env.CORS_ORIGINS || defaultOrigins.join(','))
+  .split(',')
+  .map(o => o.trim())
+  .filter(Boolean);
 
 app.use(
   cors({
