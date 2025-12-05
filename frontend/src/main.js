@@ -7,7 +7,7 @@ import { QrPage } from './pages/qr.js';
 import { KidsPage } from './pages/kids.js';
 import { CardsPage } from './pages/cards.js';
 import { palette } from './ui/theme.js';
-import { api, authApi, setToken } from './api/client.js';
+import { api, authApi, scoreApi, setToken } from './api/client.js';
 
 const app = document.getElementById('app');
 
@@ -23,7 +23,8 @@ const ROUTES = {
 
 const state = {
   view: 'home',
-  session: null
+  session: null,
+  score: null
 };
 
 const render = () => {
@@ -33,10 +34,10 @@ const render = () => {
     const pageFactory = ROUTES[state.view] || HomePage;
     const pageContent =
       typeof pageFactory === 'function' && pageFactory.constructor.name === 'AsyncFunction'
-        ? await pageFactory()
+        ? await pageFactory(state)
         : typeof pageFactory === 'function'
-        ? pageFactory()
-        : HomePage();
+        ? pageFactory(state)
+        : HomePage(state);
 
     app.innerHTML = appLayout({
       nav,
@@ -88,6 +89,7 @@ const fetchSessionData = async () => {
   try {
     const me = await authApi.me();
     state.session.user = me?.user || state.session.user;
+    await fetchScore();
   } catch (error) {
     // si falla, limpiar sesión
     localStorage.removeItem('cmlayer_token');
@@ -95,6 +97,16 @@ const fetchSessionData = async () => {
     state.session = null;
     setToken(null);
     state.view = 'login';
+  }
+};
+
+const fetchScore = async () => {
+  if (!state.session?.token) return;
+  try {
+    const data = await scoreApi.get();
+    state.score = data;
+  } catch (error) {
+    state.score = null;
   }
 };
 

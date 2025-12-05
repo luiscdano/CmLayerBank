@@ -41,3 +41,7 @@ export const authApi = {
     }),
   me: () => api('/api/auth/me')
 };
+
+export const scoreApi = {
+  get: () => api('/api/credit/score')
+};

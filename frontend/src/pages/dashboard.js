@@ -1,4 +1,6 @@
-export const DashboardPage = () => `
+export const DashboardPage = (state = {}) => {
+  const scoreValue = state.score?.score?.score ?? '—';
+  return `
   <section class="grid two">
     <div class="card metric-card">
       <p class="tag">Saldo</p>
@@ -7,7 +9,7 @@ export const DashboardPage = () => `
     </div>
     <div class="card metric-card">
       <p class="tag">CmLayerScore™</p>
-      <div class="score-chip">—</div>
+      <div class="score-chip">${scoreValue}</div>
       <p class="muted">Score por comportamiento (placeholder)</p>
     </div>
   </section>
@@ -46,3 +48,4 @@ export const DashboardPage = () => `
     </div>
   </section>
 `;
+};

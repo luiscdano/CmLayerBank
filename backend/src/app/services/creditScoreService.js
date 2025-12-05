@@ -1,10 +1,12 @@
 import creditScoreRepository from '../../domain/repositories/creditScoreRepository.js';
+import transactionRepository from '../../domain/repositories/transactionRepository.js';
+
+const DAYS_WINDOW = 30;
 
 const FACTOR_WEIGHTS = {
-  ingresos: 0.35,
-  habitos: 0.2,
-  puntualidad: 0.25,
-  metas: 0.2
+  puntualidad: 0.4,
+  volumen: 0.35,
+  categorias: 0.25
 };
 
 class CreditScoreService {
@@ -17,14 +19,14 @@ class CreditScoreService {
     return 400 + normalized * 400;
   }
 
-  async refreshScore(userId, data) {
-    const score = this.computeScore(data);
+  async refreshScore(userId, data = {}) {
+    const derived = await this.deriveFactors(userId, data);
     const factors = {
-      ingresos: data.ingresos ?? 0.5,
-      habitos: data.habitos ?? 0.5,
-      puntualidad: data.puntualidad ?? 0.5,
-      metas: data.metas ?? 0.5
+      puntualidad: derived.puntualidad ?? 0.5,
+      volumen: derived.volumen ?? 0.5,
+      categorias: derived.categorias ?? 0.5
     };
+    const score = this.computeScore(factors);
     const stored = await creditScoreRepository.upsertScore({
       userId,
       score: Number(score.toFixed(2)),
@@ -41,6 +43,42 @@ class CreditScoreService {
       return this.refreshScore(userId, {});
     }
     return { score, history };
+  }
+
+  async deriveFactors(userId, payload) {
+    // Si viene data explícita, úsala como override.
+    if (payload && Object.keys(payload).length) {
+      return {
+        puntualidad: payload.puntualidad ?? 0.5,
+        volumen: payload.volumen ?? 0.5,
+        categorias: payload.categorias ?? 0.5
+      };
+    }
+
+    const windowMs = DAYS_WINDOW * 24 * 60 * 60 * 1000;
+    const cutoff = Date.now() - windowMs;
+    const transactions = await transactionRepository.listByUser(userId, { limit: 200 });
+    const recent = transactions.filter((tx) => new Date(tx.createdAt).getTime() >= cutoff);
+
+    const totalVolume = recent.reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
+    const maxVolume = 50000; // umbral heurístico para normalizar
+    const volumen = Math.min(1, totalVolume / maxVolume);
+
+    const categories = new Set(
+      recent
+        .map((tx) => tx.metadata?.category)
+        .filter(Boolean)
+        .map((c) => String(c).toLowerCase())
+    );
+    const categorias = Math.min(1, categories.size / 5);
+
+    // Heurística de puntualidad: asumimos transacciones "status" completadas, usamos ratio de ingresos vs egresos
+    const deposits = recent.filter((t) => ['deposit', 'transfer_in'].includes(t.type)).length;
+    const withdrawals = recent.filter((t) => ['withdraw', 'transfer_out'].includes(t.type)).length;
+    const punctualidad =
+      deposits + withdrawals > 0 ? Math.min(1, deposits / (deposits + withdrawals)) : 0.6;
+
+    return { puntualidad, volumen, categorias };
   }
 }
 
