@@ -38,7 +38,7 @@ describe('creditScoreService', () => {
     getScore.mockResolvedValue(null);
     upsertScore.mockResolvedValue({ score: 780, factors: { puntualidad: 0.9, volumen: 0.8, categorias: 0.7 } });
 
-    const result = await creditScoreService.refreshScore('user-1', {
+    const result = await creditScoreService.refreshScore('00000000-0000-0000-0000-000000000001', {
       ingresos: 1,
       habitos: 0.8,
       puntualidad: 0.9,
@@ -57,7 +57,7 @@ describe('creditScoreService', () => {
     upsertScore.mockResolvedValue({ score: 500 });
     listHistory.mockResolvedValue([]);
 
-    const result = await creditScoreService.getScore('user-2');
+    const result = await creditScoreService.getScore('00000000-0000-0000-0000-000000000002');
     expect(upsertScore).toHaveBeenCalled();
     expect(result.score.score).toBeDefined();
   });
@@ -65,7 +65,7 @@ describe('creditScoreService', () => {
   test('segmenta score Medio correctamente', async () => {
     getScore.mockResolvedValue({ score: 620, factors: { puntualidad: 0.5, volumen: 0.5, categorias: 0.5 } });
     listHistory.mockResolvedValue([]);
-    const result = await creditScoreService.getScore('user-3');
+    const result = await creditScoreService.getScore('00000000-0000-0000-0000-000000000003');
     expect(result.score.segment).toBe('Medio');
   });
 });

@@ -1,9 +1,18 @@
-import qrService from '../../src/app/services/qrService.js';
-import bnplMerchantRepository from '../../src/domain/repositories/bnplMerchantRepository.js';
+import { jest } from '@jest/globals';
 
-const buildPayload = async () => {
-  const merchants = await bnplMerchantRepository.list();
-  const merchant = merchants[0];
+const listMerchants = jest.fn();
+const findById = jest.fn();
+
+jest.unstable_mockModule('../../src/domain/repositories/bnplMerchantRepository.js', () => ({
+  __esModule: true,
+  default: { list: listMerchants, findById }
+}));
+
+let qrService;
+
+const merchant = { id: '11111111-1111-1111-1111-111111111111', name: 'La Sirena' };
+
+const buildPayload = () => {
   const base = {
     merchantId: merchant.id,
     amount: 1500,
@@ -15,17 +24,26 @@ const buildPayload = async () => {
   return { merchant, payload: { ...base, checksum } };
 };
 
+beforeEach(async () => {
+  jest.resetModules();
+  listMerchants.mockReset();
+  findById.mockReset();
+  listMerchants.mockResolvedValue([merchant]);
+  findById.mockResolvedValue(merchant);
+  ({ default: qrService } = await import('../../src/app/services/qrService.js'));
+});
+
 describe('qrService.validate', () => {
   it('valida payload correcto', async () => {
-    const { merchant, payload } = await buildPayload();
+    const { merchant: m, payload } = buildPayload();
     const result = await qrService.validate(payload);
     expect(result.valid).toBe(true);
-    expect(result.merchant.id).toBe(merchant.id);
+    expect(result.merchant.id).toBe(m.id);
     expect(result.amount).toBe(1500);
   });
 
   it('falla con checksum incorrecto', async () => {
-    const { payload } = await buildPayload();
+    const { payload } = buildPayload();
     await expect(
       qrService.validate({ ...payload, checksum: 'bad-checksum' })
     ).rejects.toThrow('Checksum QR inválido');
