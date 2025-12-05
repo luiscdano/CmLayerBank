@@ -54,6 +54,8 @@ El propósito de este documento es presentar una visión consolidada, profesiona
 		•	Política de Transparencia BNPL (Pay in 3/4 RD)
 		•	Política KYC/AML y Riesgo
 		•	Política de IA Responsable
+	18.	Arquitectura Técnica Detallada
+	19.	IA Avanzada — Roadmap Estratégico de Inteligencia Artificial
 
 ⸻
 
@@ -699,3 +701,37 @@ Estado actual (MVP funcional)
 	•	En preparación (modelo/contrato, sin lógica final expuesta): BNPL, QR-Pay Later.
 
 ⸻
+
+19. IA Avanzada — Roadmap Estratégico de Inteligencia Artificial
+
+19.1 Predicción de Riesgo (Default Probability Model)
+	•	Modelo proyectado para estimar probabilidad de atraso/incumplimiento por usuario, contrato y canal.
+	•	Aplicaciones: score dinámico, ajustes IA Interest Rate™, límites de crédito, elegibilidad BNPL/QR, merchant risk scoring.
+
+19.2 Modelos de Patrones de Gasto (Behavioral Spending Analysis)
+	•	Motor para detectar hábitos y segmentar usuarios; alerta sobre sobre-gasto y desviaciones.
+	•	Aplicaciones: límites inteligentes, modo ahorro automático, prevención de comportamiento riesgoso.
+
+19.3 Scoring No Lineal (Neural Scoring Models)
+	•	Evolución del CmLayerScore™ hacia Gradient Boosting / Neural Ranking para relaciones no lineales.
+	•	Aplicaciones: score dinámico más preciso, personalización avanzada, clasificación de riesgo contextual.
+
+19.4 Simulaciones de Monte Carlo
+	•	Escenarios probabilísticos para mora, estrés económico y estabilidad crediticia por cohortes.
+	•	Soporte a políticas de provisiones, pricing y resiliencia de portafolio.
+
+19.5 IA Basada en Comportamiento (Behavioral AI)
+	•	Detección de cambios bruscos en conducta financiera (picos nocturnos, cash-outs acelerados).
+	•	Aplicaciones: alertas inteligentes, optimización personalizada, recomendaciones preventivas.
+
+19.6 Detección de Anomalías en Transacciones
+	•	Modelos de outliers y secuencias inusuales en tiempo real.
+	•	Aplicaciones: alertas instantáneas, protección LayerShield™, bloqueo de sesión o tarjeta ante riesgo.
+
+19.7 Sistema de Detección de Fraude (Fraud AI)
+	•	Análisis transacción por transacción con features de dispositivo, canal, merchant, monto y frecuencia.
+	•	Aplicaciones: bloqueo automático, alertas multicanal, impacto en score/límites/credit decisioning.
+
+19.8 Recomendadores Financieros Inteligentes
+	•	Motor de recomendaciones personalizadas y prescriptivas.
+	•	Ejemplos: “Paga mañana para mejorar tu score”, “Sube tu límite BNPL”, “Evita gastos nocturnos”.
