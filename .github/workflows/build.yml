@@ -50,6 +50,7 @@ jobs:
           context: backend
           file: backend/docker/Dockerfile
           push: true
+          no-cache: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
         id: build
