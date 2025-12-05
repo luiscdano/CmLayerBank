@@ -37,3 +37,8 @@ Clasificar funcionalidades por prioridad y fase (MVP P0–P1, Post-MVP P2–P3, 
 
 ## Notas
 - La tabla es referencia oficial para priorizar entregas y debe mantenerse en sync con roadmap y contratos de API.
+
+## Kids & Teens
+- Estado: MVP supervisado (P2)
+- Alcance actual: cuentas Kids ligadas a tutor, reglas de gasto, movimientos básicos sin BNPL.
+- Próximos pasos: metas/ChildGoal en UI real, aprobaciones en tiempo real, app ligera y recompensas.
