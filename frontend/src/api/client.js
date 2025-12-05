@@ -45,3 +45,7 @@ export const authApi = {
 export const scoreApi = {
   get: () => api('/api/credit/score')
 };
+
+export const aiRateApi = {
+  get: (accountId) => api(`/api/ai/interest-rate${accountId ? `?accountId=${accountId}` : ''}`)
+};

@@ -1,5 +1,8 @@
 export const DashboardPage = (state = {}) => {
   const scoreValue = state.score?.score?.score ?? '—';
+  const aiRate = state.aiRate?.annualRate
+    ? `${(state.aiRate.annualRate * 100).toFixed(2)}%`
+    : '—';
   return `
   <section class="grid two">
     <div class="card metric-card">
@@ -20,8 +23,8 @@ export const DashboardPage = (state = {}) => {
         <p class="tag">IA Interest Rate™</p>
         <span class="pill">Dinámico</span>
       </div>
-      <h2>— %</h2>
-      <p class="muted">Rango IA y factores visibles próximamente.</p>
+      <h2>${aiRate}</h2>
+      <p class="muted">Rango IA según comportamiento y score.</p>
     </div>
     <div class="card">
       <p class="tag">Acciones rápidas</p>

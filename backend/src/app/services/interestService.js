@@ -2,6 +2,7 @@ import aiInterestRepository from '../../domain/repositories/aiInterestRepository
 import accountRepository from '../../domain/repositories/accountRepository.js';
 import savingsAutomationRepository from '../../domain/repositories/savingsAutomationRepository.js';
 import transactionService from './transactionService.js';
+import creditScoreService from './creditScoreService.js';
 
 class InterestService {
   computeRate({ balance, hasRecurrentPayments, hasCardUsage, hasScheduledDeposits }) {
@@ -23,11 +24,14 @@ class InterestService {
 
     const automations = await savingsAutomationRepository.list(userId);
     const hasScheduledDeposits = automations.some((r) => r.accountId === accountId && r.status === 'active');
+    const scoreData = await creditScoreService.getScore(userId);
+    const score = scoreData?.score?.score ?? 500;
     const rate = this.computeRate({
       balance: Number(account.balance || 0),
       hasRecurrentPayments: Boolean(payload.hasRecurrentPayments),
       hasCardUsage: Boolean(payload.hasCardUsage),
-      hasScheduledDeposits
+      hasScheduledDeposits,
+      score
     });
 
     const monthlyInterest = (Number(account.balance) * rate) / 12;
@@ -39,7 +43,8 @@ class InterestService {
         balance: Number(account.balance || 0),
         hasRecurrentPayments: Boolean(payload.hasRecurrentPayments),
         hasCardUsage: Boolean(payload.hasCardUsage),
-        hasScheduledDeposits
+        hasScheduledDeposits,
+        score
       }
     };
   }

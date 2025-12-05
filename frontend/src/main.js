@@ -7,7 +7,7 @@ import { QrPage } from './pages/qr.js';
 import { KidsPage } from './pages/kids.js';
 import { CardsPage } from './pages/cards.js';
 import { palette } from './ui/theme.js';
-import { api, authApi, scoreApi, setToken } from './api/client.js';
+import { api, authApi, scoreApi, aiRateApi, setToken } from './api/client.js';
 
 const app = document.getElementById('app');
 
@@ -24,7 +24,8 @@ const ROUTES = {
 const state = {
   view: 'home',
   session: null,
-  score: null
+  score: null,
+  aiRate: null
 };
 
 const render = () => {
@@ -90,6 +91,7 @@ const fetchSessionData = async () => {
     const me = await authApi.me();
     state.session.user = me?.user || state.session.user;
     await fetchScore();
+    await fetchAiRate();
   } catch (error) {
     // si falla, limpiar sesión
     localStorage.removeItem('cmlayer_token');
@@ -107,6 +109,16 @@ const fetchScore = async () => {
     state.score = data;
   } catch (error) {
     state.score = null;
+  }
+};
+
+const fetchAiRate = async () => {
+  if (!state.session?.token) return;
+  try {
+    const data = await aiRateApi.get();
+    state.aiRate = data;
+  } catch (error) {
+    state.aiRate = null;
   }
 };
 
