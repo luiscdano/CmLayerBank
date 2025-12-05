@@ -1,12 +1,18 @@
 import interestService from '../services/interestService.js';
+import accountRepository from '../../domain/repositories/accountRepository.js';
 
 export const getAiRate = async (req, res) => {
   try {
     const accountId = req.query.accountId;
-    const targetAccount = accountId || req.user?.defaultAccountId;
+    let targetAccount = accountId || req.user?.defaultAccountId;
     if (!targetAccount) {
-      return res.status(400).json({ message: 'accountId requerido' });
+      const accounts = await accountRepository.findAllByUser(req.user.id);
+      if (!accounts.length) {
+        return res.status(400).json({ message: 'accountId requerido' });
+      }
+      [targetAccount] = accounts.map((a) => a.id);
     }
+
     const simulation = await interestService.simulate(req.user.id, targetAccount, {
       hasRecurrentPayments: true,
       hasCardUsage: true

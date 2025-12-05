@@ -16,7 +16,7 @@ Asignar una tasa dinámica por cuenta usando comportamiento y score para incenti
 ## Endpoint
 - GET `/api/ai/interest-rate` (auth) → `{ accountId, annualRate, monthlyProjection, factors }`
 - Factores incluyen: balance, hasRecurrentPayments, hasCardUsage, hasScheduledDeposits, score.
-- Requiere `accountId` (query) o `defaultAccountId` (futuro) del usuario.
+- Requiere `accountId` (query) o `defaultAccountId` del usuario; si no existen, toma la primera cuenta del usuario.
 
 ## Ejemplo de respuesta
 ```json
