@@ -355,3 +355,196 @@ Fase 6 — Lanzamiento
 	•	Probar API mediante Thunder Client o Postman.
 
 ⸻
+
+14. Blueprint de Innovación y Nuevas Funcionalidades
+
+Nota para CODEX:
+Esta sección reúne las nuevas funcionalidades, mejoras de diseño y visión internacional que se integrarán al proyecto CmLayerBank en las próximas fases.
+
+El contenido se agrega al README sin modificar lo existente, y representa el nuevo objetivo conceptual y técnico del proyecto.
+
+La lista está organizada por orden de prioridad y permitirá crear backlog, tareas, UI y roadmap extendido.
+
+Futuras innovaciones podrán añadirse en versiones posteriores del documento.
+
+⸻
+
+14.1. Benchmark Internacional
+
+Referencias: Revolut, Klarna, Clearpay, Afterpay.
+El análisis de estas cuatro fintech permite identificar patrones de éxito y conceptos escalables aplicables al mercado dominicano.
+
+⸻
+
+14.2. Inspiración Revolut – Componentes a integrar
+
+1. Arquitectura modular (PRIORIDAD CRÍTICA)
+
+CmLayerBank adoptará un enfoque de módulos independientes:
+	•	Payments
+	•	Kids & Teens
+	•	CmLayerScore™
+	•	IA Interest Rate™
+	•	LayerShield™
+	•	Créditos & Líneas Flexibles
+
+2. Tarjetas físicas y virtuales
+	•	Tarjeta virtual CmLayer Protect
+	•	Tarjeta física CmLayer Lite / Premium
+
+3. Análisis financiero inteligente
+	•	categorización de gastos
+	•	alertas inteligentes
+	•	proyección financiera por IA
+	•	salud financiera para adultos y jóvenes
+
+4. Cuentas multimoneda
+	•	DOP
+	•	USD
+	•	EUR
+	•	Conversión dinámica por IA Interest Rate™
+
+5. Interfaz tipo Revolut
+	•	Minimalista
+	•	Mobile-first
+	•	Moderna y fluida
+
+⸻
+
+14.3. Inspiración Klarna – BNPL y UX visual
+
+6. Pay in 3 / Pay in 4 RD (PRIORIDAD ALTA)
+
+Modelo dominicano basado en Klarna:
+	•	cuotas en 3 o 4 semanas
+	•	sin intereses o con micro-interés inteligente
+
+7. CmLayerScore™ por comportamiento
+
+Variables:
+	•	puntualidad
+	•	frecuencia
+	•	gasto
+	•	riesgo por IA
+
+8. Kids & Teens visual y gamificado
+	•	metas
+	•	badges
+	•	tarjetas infantiles
+	•	misiones financieras
+
+9. Extensión CmLayer Deals™
+	•	detectar ofertas
+	•	sugerir BNPL
+	•	integración con comercios dominicanos
+
+⸻
+
+14.4. Inspiración Clearpay – Transparencia y Límite Flexible
+
+10. Transparencia radical
+	•	costo total
+	•	fechas
+	•	cuotas
+	•	impacto en score
+
+11. Límite Flexible CmLayer™
+	•	ajustado por comportamiento
+	•	actualizado por IA
+
+12. Marketplace de comercios dominicanos
+
+Incluye:
+	•	La Sirena
+	•	Jumbo
+	•	tecnología
+	•	moda
+	•	hogar
+
+⸻
+
+14.5. Inspiración Afterpay – Multicanal y Recompensas
+
+13. QR-Pay Later RD™ (PRIORIDAD ALTA)
+	•	Pagos en cuotas en tiendas físicas vía QR
+
+14. Flujo inteligente de recordatorios
+
+Notificaciones por:
+	•	WhatsApp
+	•	SMS
+	•	Email
+	•	Push
+
+15. Sistema de recompensas
+	•	cashback
+	•	niveles
+	•	badges
+	•	beneficios por puntualidad
+
+⸻
+
+14.6. Blueprint Unificado de Innovación (CmLayerBank v2.0)
+
+PRIORIDAD 1 — Núcleo
+	1.	Arquitectura modular
+	2.	CmLayerScore™
+	3.	IA Interest Rate™
+
+PRIORIDAD 2 — Crédito Flexible
+	4.	Pay in 3 / Pay in 4 RD
+	5.	QR-Pay Later RD™
+	6.	Marketplace dominicano
+
+PRIORIDAD 3 — Experiencia
+	7.	UX tipo Revolut
+	8.	Kids & Teens Hub
+	9.	CmLayer Deals (extensión web)
+
+PRIORIDAD 4 — Seguridad
+	10.	LayerShield™ (biometría + dispositivos autorizados + límites)
+
+PRIORIDAD 5 — Productos Financieros
+	11.	Tarjetas físicas y virtuales
+	12.	Analítica avanzada y salud financiera
+
+⸻
+
+14.7. Futuras Innovaciones
+
+Backlog abierto para expansión del producto:
+	•	API para comercios (CmLayer BaaS)
+	•	Servicios públicos inteligentes
+	•	Seguros from-app
+	•	Plan financiero estudiantil
+	•	Riesgo comportamental por IA generativa
+	•	Panel para comercios (QR-Pay Later Merchant)
+	•	Integración futura con CmLayer Dev / Secure
+
+⸻
+
+14.8. Conclusión
+
+CmLayerBank, con esta ampliación, consolida una visión de:
+	•	neobanco moderno,
+	•	seguro,
+	•	flexible,
+	•	basado en comportamiento,
+	•	con IA avanzada,
+	•	educación financiera,
+	•	pagos inteligentes BNPL,
+	•	multicanal físico/digital,
+	•	y preparado para expansión regional.
+
+Este blueprint es ahora parte oficial del objetivo del proyecto y servirá como base para backlog, diseño y roadmap estratégico.
+
+⸻
+
+15. Seguridad y Cumplimiento
+	•	Política general: ver SECURITY.md para reporte responsable y alcance (backend y frontend).
+	•	Anti-malware: instalaciones con `npm ci --ignore-scripts --no-audit` y dependencias fijadas en `package-lock.json`; prohibido instalar sin lock.
+	•	Escaneo automático: workflow `security-audit.yml` audita dependencias en cada push/PR.
+	•	Secretos: manejar por variables de entorno/Secrets de Actions; nunca commitear `.env`.
+	•	Front vs Backend: frontend es estático y consume `https://cmlayerbank.com/api`; backend Node/Express es el foco principal de revisión y parches.
+
+⸻
