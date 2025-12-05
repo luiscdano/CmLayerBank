@@ -549,6 +549,30 @@ Este blueprint es ahora parte oficial del objetivo del proyecto y servirá como 
 
 ⸻
 
+16. Identidad Institucional de CmLayerBank
+
+Misión
+	• Democratizar servicios financieros inteligentes y seguros en República Dominicana, impulsando inclusión, educación financiera y productos flexibles con IA.
+
+Visión
+	• Ser el neobanco líder del Caribe y LATAM en transparencia, seguridad avanzada y experiencias BNPL multicanal, conectado con la diáspora y comercios locales.
+
+Valores
+	• Transparencia radical: costos claros, términos simples y visibilidad total.
+	• Seguridad como estándar: LayerShield™ y protección activa de datos y dispositivos.
+	• Innovación responsable: IA aplicada a beneficio del cliente, no al revés.
+	• Inclusión y educación: productos accesibles, educación financiera y Kids & Teens Hub.
+	• Velocidad y simplicidad: procesos rápidos, UX directa y mobile-first.
+
+Comparativa vs banca dominicana
+	• Banreservas / Popular / BHD / Scotiabank: fuertes en crédito tradicional y cobertura física; procesos más lentos y tarifas menos transparentes.
+	• CmLayerBank: apertura y BNPL en minutos, score por comportamiento (CmLayerScore™), IA Interest Rate™, QR-Pay Later en tiendas físicas, tarjeta virtual Protect, marketplace de comercios locales, control total desde la app (LayerShield™).
+
+Nota
+	• Esta identidad guía tono, ética, producto y comunicación de CmLayerBank en todos los canales y decisiones de producto.
+
+⸻
+
 Apéndice — Implementación del Blueprint (Resumen Operativo)
 
 Backlog priorizado (P0 → P4)
