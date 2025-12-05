@@ -7,6 +7,7 @@ import { QrPage } from './pages/qr.js';
 import { KidsPage } from './pages/kids.js';
 import { CardsPage } from './pages/cards.js';
 import { palette } from './ui/theme.js';
+import { api, authApi, setToken } from './api/client.js';
 
 const app = document.getElementById('app');
 
@@ -21,7 +22,8 @@ const ROUTES = {
 };
 
 const state = {
-  view: 'home'
+  view: 'home',
+  session: null
 };
 
 const render = () => {
@@ -51,9 +53,29 @@ const render = () => {
 
     const loginForm = document.getElementById('login-form');
     if (loginForm) {
-      loginForm.addEventListener('submit', (e) => {
+      loginForm.addEventListener('submit', async (e) => {
         e.preventDefault();
-        alert('Modo visual: la lógica de login se habilitará en fases posteriores.');
+        const form = new FormData(loginForm);
+        const email = form.get('email');
+        const password = form.get('password');
+        try {
+          const result = await authApi.login(email, password);
+          const token = result?.tokens?.accessToken;
+          const user = result?.user;
+          if (token) {
+            setToken(token);
+            state.session = { token, user };
+            localStorage.setItem('cmlayer_token', token);
+            localStorage.setItem('cmlayer_user', JSON.stringify(user));
+            state.view = 'dashboard';
+            await fetchSessionData();
+            render();
+          } else {
+            alert('No se recibió token');
+          }
+        } catch (error) {
+          alert(error.message || 'No se pudo iniciar sesión');
+        }
       });
     }
   };
@@ -61,4 +83,31 @@ const render = () => {
   renderPage();
 };
 
-render();
+const fetchSessionData = async () => {
+  if (!state.session?.token) return;
+  try {
+    const me = await authApi.me();
+    state.session.user = me?.user || state.session.user;
+  } catch (error) {
+    // si falla, limpiar sesión
+    localStorage.removeItem('cmlayer_token');
+    localStorage.removeItem('cmlayer_user');
+    state.session = null;
+    setToken(null);
+    state.view = 'login';
+  }
+};
+
+const hydrate = async () => {
+  const token = localStorage.getItem('cmlayer_token');
+  const userRaw = localStorage.getItem('cmlayer_user');
+  if (token) {
+    setToken(token);
+    state.session = { token, user: userRaw ? JSON.parse(userRaw) : null };
+    await fetchSessionData();
+    state.view = 'dashboard';
+  }
+  render();
+};
+
+hydrate();
