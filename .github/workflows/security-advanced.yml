@@ -1,0 +1,262 @@
+name: Security Advanced
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+  pull-requests: write
+
+jobs:
+  security_audit_backend:
+    name: Security Audit Backend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Clean install, audit y árbol de dependencias
+        env:
+          NPM_CONFIG_IGNORE_SCRIPTS: "true"
+        run: |
+          rm -rf node_modules package-lock.json
+          # Restaurar lockfile limpio desde el repo para que npm ci no falle
+          git checkout -- package-lock.json
+          npm ci --ignore-scripts --no-audit --prefer-offline
+          npm audit --omit=dev --production
+          npm audit fix --force
+          npm ls --all --json > dependency-tree.json
+
+      - name: Publicar árbol de dependencias
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-dependency-tree
+          path: backend/dependency-tree.json
+
+  integrity_lockfile:
+    name: Lockfile Integrity
+    runs-on: ubuntu-latest
+    needs: security_audit_backend
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Validar consistencia package.json vs lockfile
+        run: |
+          node <<'NODE'
+          import fs from 'node:fs';
+
+          const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+          const lock = JSON.parse(fs.readFileSync('package-lock.json', 'utf8'));
+
+          const deps = { ...(pkg.dependencies || {}), ...(pkg.devDependencies || {}) };
+          const lockRoot = lock.packages?.['']?.dependencies || {};
+          const lockRootDev = lock.packages?.['']?.devDependencies || {};
+
+          const missing = [];
+          for (const [dep, range] of Object.entries(deps)) {
+            if (!(dep in lockRoot) && !(dep in lockRootDev)) {
+              missing.push({ dep, range });
+            }
+          }
+
+          const overrides = pkg.overrides || {};
+          const overrideMismatches = [];
+
+          const checkOverride = (dep, expected) => {
+            const key = `node_modules/${dep}`;
+            const entry = lock.packages?.[key];
+            if (!entry) {
+              overrideMismatches.push({ dep, issue: 'not_in_lock', expected });
+              return;
+            }
+            if (entry.version !== expected) {
+              overrideMismatches.push({ dep, issue: 'version_mismatch', expected, found: entry.version });
+            }
+          };
+
+          const walkOverrides = (prefix, value) => {
+            if (typeof value === 'string') {
+              checkOverride(prefix, value);
+              return;
+            }
+            if (value && typeof value === 'object') {
+              for (const [k, v] of Object.entries(value)) {
+                walkOverrides(k, v);
+              }
+            }
+          };
+
+          for (const [dep, val] of Object.entries(overrides)) {
+            walkOverrides(dep, val);
+          }
+
+          const report = {
+            missingInLock: missing,
+            overrideMismatches,
+            status: missing.length === 0 && overrideMismatches.length === 0 ? 'ok' : 'fail'
+          };
+
+          fs.writeFileSync('integrity-report.json', JSON.stringify(report, null, 2));
+
+          if (report.status !== 'ok') {
+            console.error('Lockfile integrity check failed', report);
+            process.exit(1);
+          }
+          NODE
+
+      - name: Publicar integrity-report
+        uses: actions/upload-artifact@v4
+        with:
+          name: integrity-report
+          path: backend/integrity-report.json
+
+  malware_scan:
+    name: Malware Scan
+    runs-on: ubuntu-latest
+    needs: [security_audit_backend, integrity_lockfile]
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Instalar dependencias (scripts deshabilitados)
+        env:
+          NPM_CONFIG_IGNORE_SCRIPTS: "true"
+        run: npm ci --ignore-scripts --no-audit --prefer-offline
+
+      - name: Escaneo con osquery / fallback
+        run: |
+          set -euo pipefail
+          if ! command -v osqueryi >/dev/null 2>&1; then
+            sudo apt-get update -y
+            sudo apt-get install -y osquery
+          fi
+
+          echo "## Postinstall scripts detectados" > malware-scan-report.txt
+          find node_modules -type f -name package.json -maxdepth 4 -print0 | while IFS= read -r -d '' f; do
+            if jq -e '.scripts.postinstall' "$f" >/dev/null 2>&1; then
+              echo "$f: $(jq -r '.name // "unknown"' "$f")" >> malware-scan-report.txt
+            fi
+          done
+
+          echo -e "\n## Ejecutables con shebang sospechoso" >> malware-scan-report.txt
+          find node_modules -type f -perm -111 -maxdepth 4 -print0 | xargs -0 -I{} head -n 1 {} 2>/dev/null | grep -E 'shai|curl|wget|bash -c' || true
+
+          echo -e "\n## Osquery hash sample" >> malware-scan-report.txt
+          osqueryi --json "select path, sha1 from hash where directory like 'node_modules%' limit 25;" >> malware-scan-report.txt || true
+
+      - name: Publicar malware scan
+        uses: actions/upload-artifact@v4
+        with:
+          name: malware-scan-report
+          path: backend/malware-scan-report.txt
+
+  dependency_matrix_check:
+    name: Dependency Matrix
+    runs-on: ubuntu-latest
+    needs: security_audit_backend
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Instalar dependencias (scripts deshabilitados)
+        env:
+          NPM_CONFIG_IGNORE_SCRIPTS: "true"
+        run: npm ci --ignore-scripts --no-audit --prefer-offline
+
+      - name: Generar matriz y auditoría
+        run: |
+          npm ls --all --json > dependency-matrix.json
+          npm audit --omit=dev --json > dependency-audit.json
+          node <<'NODE'
+          import fs from 'node:fs';
+          const audit = JSON.parse(fs.readFileSync('dependency-audit.json', 'utf8'));
+          const advisories = audit.vulnerabilities ? Object.keys(audit.vulnerabilities).length : 0;
+          const summary = {
+            advisories,
+            metadata: audit.metadata || {}
+          };
+          fs.writeFileSync('dependency-matrix-summary.json', JSON.stringify(summary, null, 2));
+          NODE
+
+      - name: Publicar artifacts de dependencias
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-matrix
+          path: |
+            backend/dependency-matrix.json
+            backend/dependency-audit.json
+            backend/dependency-matrix-summary.json
+
+  notify:
+    name: Notify on Failure (PR)
+    runs-on: ubuntu-latest
+    needs:
+      - security_audit_backend
+      - integrity_lockfile
+      - malware_scan
+      - dependency_matrix_check
+    if: ${{ always() && github.event_name == 'pull_request' }}
+    steps:
+      - name: Comment on PR for failures
+        if: ${{ contains(join(needs.*.result, ','), 'failure') }}
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const needs = JSON.parse(process.env.NEEDS_JSON);
+            const failed = Object.entries(needs).filter(([, v]) => v.result !== 'success');
+            if (!failed.length) {
+              return;
+            }
+            const body = [
+              '⚠️ Seguridad: fallaron jobs en security-advanced.yml.',
+              failed.map(([job, v]) => `- ${job}: ${v.result}`).join('\n'),
+              'Revisa artefactos (dependency-tree, integrity-report, malware-scan, dependency-matrix) y aplica acciones correctivas.'
+            ].join('\n');
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body
+            });
+        env:
+          NEEDS_JSON: ${{ toJson(needs) }}
