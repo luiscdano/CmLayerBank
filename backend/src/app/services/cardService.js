@@ -1,7 +1,9 @@
 import accountRepository from '../../domain/repositories/accountRepository.js';
 import cardRepository from '../../domain/repositories/cardRepository.js';
+import crypto from 'node:crypto';
 
 const generateLast4 = () => String(1000 + Math.floor(Math.random() * 9000));
+const generateCvv = () => String(Math.floor(100 + Math.random() * 900));
 
 class CardService {
   async issueCard(userId, payload) {
@@ -13,6 +15,7 @@ class CardService {
     }
 
     const isVirtualProtect = payload.type === 'virtual_protect';
+    const cvv = isVirtualProtect ? generateCvv() : null;
     const card = await cardRepository.create({
       userId,
       accountId: account.id,
@@ -24,8 +27,9 @@ class CardService {
         issuedAt: new Date().toISOString(),
         protect: isVirtualProtect,
         features: isVirtualProtect
-          ? { cvvRotating: true, freezeByDefault: false, onlineOnly: true }
-          : {}
+          ? { cvvRotating: true, freezeByDefault: false, onlineOnly: true, cvv }
+          : {},
+        cvvPreview: cvv ? `${cvv[0]}**` : undefined
       }
     });
     return this.serialize(card);

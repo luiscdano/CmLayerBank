@@ -8,6 +8,7 @@ import { KidsPage } from './pages/kids.js';
 import { CardsPage } from './pages/cards.js';
 import { palette } from './ui/theme.js';
 import { api, authApi, scoreApi, aiRateApi, setToken } from './api/client.js';
+import { protectCardApi } from './api/cards.js';
 
 const app = document.getElementById('app');
 
@@ -25,7 +26,8 @@ const state = {
   view: 'home',
   session: null,
   score: null,
-  aiRate: null
+  aiRate: null,
+  cards: []
 };
 
 const render = () => {
@@ -92,6 +94,7 @@ const fetchSessionData = async () => {
     state.session.user = me?.user || state.session.user;
     await fetchScore();
     await fetchAiRate();
+    await fetchCards();
   } catch (error) {
     // si falla, limpiar sesión
     localStorage.removeItem('cmlayer_token');
@@ -122,6 +125,16 @@ const fetchAiRate = async () => {
   }
 };
 
+const fetchCards = async () => {
+  if (!state.session?.token) return;
+  try {
+    const data = await api('/api/cards');
+    state.cards = data || [];
+  } catch (error) {
+    state.cards = [];
+  }
+};
+
 const hydrate = async () => {
   const token = localStorage.getItem('cmlayer_token');
   const userRaw = localStorage.getItem('cmlayer_user');
@@ -136,7 +149,7 @@ const hydrate = async () => {
 
 hydrate();
 
-// Eventos globales para acciones MFA/Device binding
+// Eventos globales para acciones MFA/Device binding y Protect
 document.addEventListener('click', async (e) => {
   const action = e.target?.dataset?.action;
   if (!action) return;
@@ -159,6 +172,31 @@ document.addEventListener('click', async (e) => {
       alert('Dispositivo vinculado (mock)');
     } catch (error) {
       alert(error.message || 'Error vinculando dispositivo');
+    }
+  }
+
+  if (action === 'freeze-card') {
+    const cardId = e.target.dataset.cardId;
+    if (!cardId) return;
+    try {
+      await protectCardApi.freeze(cardId);
+      await fetchCards();
+      alert('Tarjeta congelada');
+      render();
+    } catch (error) {
+      alert(error.message || 'No se pudo congelar la tarjeta');
+    }
+  }
+  if (action === 'unfreeze-card') {
+    const cardId = e.target.dataset.cardId;
+    if (!cardId) return;
+    try {
+      await protectCardApi.unfreeze(cardId);
+      await fetchCards();
+      alert('Tarjeta activada');
+      render();
+    } catch (error) {
+      alert(error.message || 'No se pudo activar la tarjeta');
     }
   }
 });
