@@ -54,9 +54,9 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
         id: build
       - name: Security scan (Trivy)
-        uses: aquasecurity/trivy-action@0.24.0
+        uses: aquasecurity/trivy-action@0.24.1
         with:
-          image-ref: ${{ steps.meta.outputs.tags }}
+          image-ref: ghcr.io/luiscdano/cmlayerbank-backend:main
           format: table
           exit-code: 1
           vuln-type: os,library
