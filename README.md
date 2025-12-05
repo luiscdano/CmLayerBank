@@ -577,6 +577,7 @@ Este blueprint es ahora parte oficial del objetivo del proyecto y servirá como 
 	•	Escaneo automático: workflow `security-audit.yml` audita dependencias en cada push/PR.
 	•	Secretos: manejar por variables de entorno/Secrets de Actions; nunca commitear `.env`.
 	•	Front vs Backend: frontend es estático y consume `https://cmlayerbank.com/api`; backend Node/Express es el foco principal de revisión y parches.
+	•	LayerShield™: ver LAYERSHIELD-V1.md para MFA y device binding v1 (mock).
 
 ⸻
 
@@ -641,15 +642,17 @@ Plan profesional por fases
 	•	Stack: SPA con React, React Router para navegación; estado sugerido (Zustand o Context + Reducer); consumo de APIs vía fetch/axios.
 	•	Organización actual: `frontend/src/ui` (theme), `frontend/src/components` (Layout, Nav), `frontend/src/pages` (home, dashboard, bnpl, qr, kids, cards, login), `frontend/src/main.js` (routing), `ui/theme.js` (paleta/tipografía).
 	•	Routing: vistas `home`, `login`, `dashboard`, `bnpl`, `qr`, `kids`, `cards`; tabs para navegación.
-	•	Sesión (futuro): token/refresh en almacenamiento seguro; headers bearer; refresh token flow; expiración y logout.
+	•	Sesión (v1): token bearer; ver SESSION-POLICY.md para almacenamiento/hidratación y sugerencia de refresh; `/api/auth/me` valida sesión.
 	•	Errores/carga (futuro): loaders, toasts, manejo de 401/403/422/500; retry y refresh controlado.
 	•	Theme: paleta/acento estilo Revolut/Klarna, tipografía Poppins/Manrope; componentes base (chips, cards, pills).
 	•	Futuras conexiones: widgets para CmLayerScore™, IA Interest Rate™, flujos BNPL Pay in 3/4, QR-Pay Later RD™, Kids & Teens Hub, Marketplace.
+	•	Referencias: SESSION-POLICY.md, SCORE-MODEL.md.
 
 18.2 Arquitectura del Backend
 	•	Capas: domain (entidades, repositorios, reglas), app (servicios, controllers, validators), infrastructure (DB, config, redis, init), server/app.js (entrypoint HTTP, middlewares).
 	•	Módulos vinculados: Auth/KYC → identidad; Accounts/Subaccounts → saldos; CmLayerScore™ → scoring; IA Interest Rate™ → tasas dinámicas; BNPL → órdenes/cuotas; QR-Pay Later → payload firmado + merchant; Marketplace → comercios/productos; Kids & Teens → perfiles/tutor; LayerShield™ → MFA/device binding/límites.
 	•	Flujo textual: Request → Middleware (auth/validación) → Controller → Service/Use Case → Repository → DB → Response (con logging/errores en salida).
+	•	Referencias: AI-INTEREST-RATE.md, LAYERSHIELD-V1.md, BNPL-CONTRACT-MODEL.md, QR-PAYLATER-MODEL.md.
 
 18.3 Modelo de Datos / Esquema (conceptual)
 	•	Core: Usuario 1:N Cuenta; Cuenta 1:N Subcuenta; Cuenta 1:N Transacción.
@@ -667,12 +670,15 @@ Plan profesional por fases
 	•	Auth: POST `/api/auth/login`, `/register`, `/refresh` → `{ user, tokens }`.
 	•	Accounts/Subaccounts: GET/POST `/api/accounts`; `/api/accounts/:id/subaccounts`; `/api/accounts/:id/transactions`.
 	•	CmLayerScore™: GET `/api/credit/score`; POST `/api/credit/score` (recalc).
-	•	IA Interest Rate™: POST `/api/interest/:accountId/simulate`, `/apply`.
+	•	IA Interest Rate™: GET `/api/ai/interest-rate`; POST `/api/interest/:accountId/simulate`, `/apply`.
 	•	BNPL: GET `/api/bnpl/merchants`, `/api/bnpl/orders`; POST `/api/bnpl/orders` (merchantId/amount/installments/qrData) → `{ order, installments }`.
 	•	QR-Pay Later RD™: (futuro) generar QR, consumir/confirmar QR; antifraude y firma de payload.
 	•	Kids & Teens: (futuro) perfil, metas, modo tutor; control de rol y permisos.
 	•	Marketplace: (futuro) comercios/productos; checkout BNPL/QR.
 	•	Tarjeta virtual: GET/POST `/api/cards`, PATCH status; protect/CVV dinámico via canal seguro.
+	•	LayerShield: `/api/layershield`, `/api/layershield/mfa/*` (request/verify/bind-device).
+	•	Seguridad: Códigos 200/201 éxito; 401/403 auth; 404 recurso; 422 validación; 500 error interno.
+	•	Referencias: API-CONTRACTS.md, LAYERSHIELD-V1.md.
 
 18.5 Matriz de Features (MVP, Post-MVP, Futuro)
 	•	MVP (P0–P1): Arquitectura modular, CmLayerScore™, IA Interest Rate™, LayerShield básico (MFA/device binding/límites), Pay in 3/4 RD, QR-Pay Later base, Tarjeta virtual Protect, Marketplace inicial.
@@ -684,5 +690,12 @@ Plan profesional por fases
 
 Referencia adicional
 	•	FEATURE-MATRIX.md: priorización MVP/Post-MVP/Futuro alineada al Blueprint y roadmap.
+	•	DASHBOARD-DATASET.md: datos mínimos por endpoint para el dashboard.
+	•	SESSION-POLICY.md, SCORE-MODEL.md, AI-INTEREST-RATE.md, LAYERSHIELD-V1.md: modelos v1 de sesión, score, tasa IA y seguridad.
+	•	BNPL-CONTRACT-MODEL.md, QR-PAYLATER-MODEL.md: modelos conceptuales para próximas fases BNPL/QR.
+
+Estado actual (MVP funcional)
+	•	Reales: login/sesión, CmLayerScore v1, IA Interest Rate v1, LayerShield v1 (MFA/device binding mock), Protect virtual (issue/freeze), insights v1.
+	•	En preparación (modelo/contrato, sin lógica final expuesta): BNPL, QR-Pay Later.
 
 ⸻

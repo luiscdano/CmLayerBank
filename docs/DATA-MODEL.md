@@ -40,7 +40,7 @@ Definir el esquema conceptual que guiará migraciones y persistencia para las ca
 - PKs: UUID en todas las tablas.
 - FKs: ON DELETE CASCADE para datos ligados a usuario; SET NULL donde aplique (históricos).
 - Índices: email único en User; merchant_id; status+due_date en BNPL_Schedule; tokens; device_fingerprint (futuro).
-- Estados: kyc_status (pending/verified/rejected); BNPL status (approved/pending/overdue/paid); cuotas (pending/paid/late); tarjetas (active/blocked/cancelled); LayerShield settings/device trust.
+- Estados: kyc_status (pending/verified/rejected); BNPL status (approved/pending/overdue/paid/cancelled); cuotas (pending/paid/late); tarjetas (active/blocked/cancelled); LayerShield settings/device trust.
 
 ## Migraciones (sugerencia)
 - Ubicar migraciones en `backend/infrastructure/database/migrations` con numeración incremental.
@@ -51,3 +51,4 @@ Definir el esquema conceptual que guiará migraciones y persistencia para las ca
 - QR-Pay Later: reutiliza merchants y BNPL contracts; payload QR firma merchantId, amount, description.
 - Kids/Teens: requiere control de rol/guardian en API y límites de gasto/metas.
 - Rewards/Notifications: se integrarán con eventos (pagos puntuales, usos de tarjeta, score improvements).
+- BNPL/QR: Payment futuro para registrar abonos/recargos; QRTransactions deben almacenar `exp`, `nonce`, `signature` y estados `pending/confirmed/expired/rejected`.
