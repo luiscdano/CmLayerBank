@@ -681,3 +681,8 @@ Plan profesional por fases
 	•	Alineación con backlog P0–P4: Núcleo (Score, IA rate, LayerShield, Protect); Crédito flexible (Pay in 3/4, QR, Marketplace); Experiencia (Kids, Deals, dashboard IA); Operaciones/seguridad (notificaciones, observabilidad); Futuras extensiones (BaaS, seguros).
 
 ⸻
+
+Referencia adicional
+	•	FEATURE-MATRIX.md: priorización MVP/Post-MVP/Futuro alineada al Blueprint y roadmap.
+
+⸻
