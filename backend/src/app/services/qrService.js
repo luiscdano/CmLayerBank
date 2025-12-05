@@ -16,8 +16,15 @@ class QrService {
   }
 
   computeChecksum(payload) {
-    const base = `${payload.merchantId}:${payload.amount}:${payload.currency}:${payload.description}:${payload.expiresAt}:${QR_SECRET}`;
-    return crypto.createHash('sha256').update(base).digest('hex');
+    const basePayload = {
+      merchantId: payload.merchantId,
+      amount: Number(payload.amount),
+      currency: payload.currency,
+      description: payload.description,
+      expiresAt: payload.expiresAt
+    };
+    const baseString = JSON.stringify(basePayload);
+    return crypto.createHmac('sha256', QR_SECRET).update(baseString).digest('hex');
   }
 
   async validate(payload) {

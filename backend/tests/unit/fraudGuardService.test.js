@@ -4,6 +4,7 @@ const getScore = jest.fn();
 const getFlags = jest.fn();
 const detect = jest.fn();
 const logEvent = jest.fn();
+const logRiskEvent = jest.fn();
 
 jest.unstable_mockModule('../../src/app/services/creditScoreService.js', () => ({
   __esModule: true,
@@ -25,6 +26,11 @@ jest.unstable_mockModule('../../src/app/services/layerShieldService.js', () => (
   default: { logEvent }
 }));
 
+jest.unstable_mockModule('../../src/domain/repositories/riskEventRepository.js', () => ({
+  __esModule: true,
+  default: { log: logRiskEvent }
+}));
+
 let fraudGuardService;
 
 beforeEach(async () => {
@@ -33,6 +39,7 @@ beforeEach(async () => {
   getFlags.mockReset();
   detect.mockReset();
   logEvent.mockReset();
+  logRiskEvent.mockReset();
   ({ default: fraudGuardService } = await import('../../src/app/services/fraudGuardService.js'));
 });
 
@@ -42,9 +49,10 @@ describe('fraudGuardService', () => {
     getFlags.mockResolvedValue({ flags: [{ key: 'bnpl_high_dependence', level: 'warn' }] });
     detect.mockResolvedValue({ anomalies: [{ key: 'amount_outlier', level: 'alert' }] });
 
-    const result = await fraudGuardService.evaluate('user-1');
+    const result = await fraudGuardService.evaluate('user-1', { type: 'bnpl', amount: 12000, timestamp: new Date().toISOString() });
     expect(result.risk).toBe('HIGH');
     expect(logEvent).toHaveBeenCalled();
+    expect(logRiskEvent).toHaveBeenCalled();
   });
 
   test('riesgo medio con flags warn pero sin alertas', async () => {
@@ -52,7 +60,7 @@ describe('fraudGuardService', () => {
     getFlags.mockResolvedValue({ flags: [{ key: 'spending_concentrated', level: 'warn' }] });
     detect.mockResolvedValue({ anomalies: [] });
 
-    const result = await fraudGuardService.evaluate('user-2');
+    const result = await fraudGuardService.evaluate('user-2', { type: 'qr', amount: 500, recentAttempts: 0 });
     expect(result.risk).toBe('MEDIUM');
   });
 });
