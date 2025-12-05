@@ -11,6 +11,7 @@ const FACTOR_WEIGHTS = {
 
 class CreditScoreService {
   computeScore(input) {
+    // Modelo v1 documentado en docs/SCORE-MODEL.md
     const normalized = Object.entries(FACTOR_WEIGHTS).reduce((acc, [factor, weight]) => {
       const value = Math.max(0, Math.min(1, input[factor] ?? 0.5));
       return acc + value * weight;
