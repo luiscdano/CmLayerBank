@@ -23,7 +23,7 @@
 
 ## CmLayerScore™
 - GET `/api/credit/score` → 200 `{ score, history }`.
-- POST `/api/credit/score` — body `{ ingresos?, habitos?, puntualidad?, metas? }` → 200 `{ score, history }`.
+- POST `/api/credit/score` — body `{ puntualidad?, volumen?, categorias? }` → 200 `{ score, history }`.
   - 401/403 si sin token; 422 validación.
 
 ## IA Interest Rate™
@@ -64,6 +64,9 @@
 - GET `/api/layershield` → 200 `{ settings, events, securityProfile }`.
 - POST `/api/layershield` — body `{ securityProfile: { mfaEnabled?, deviceBinding?, trustedDevices?, spendLimits? } , ghostMode?, hiddenAccounts?, privacyRules?, dynamicLocks? }` → 200 `{ settings, securityProfile }`.
 - POST `/api/layershield/ghost-mode` — body `{ enabled: boolean }` → 200 `{ settings }`.
+- POST `/api/layershield/mfa/request` — genera código (mock, retorna preview/TTL).
+- POST `/api/layershield/mfa/verify` — body `{ code }` (6 dígitos, mock).
+- POST `/api/layershield/mfa/bind-device` — body `{ deviceName }`.
 
 ## Financial Analysis
 - GET `/api/analysis/snapshot` → 200 `{ summary, categories, alerts }`.
