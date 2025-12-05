@@ -10,6 +10,8 @@ import { palette } from './ui/theme.js';
 import { api, authApi, scoreApi, aiRateApi, setToken } from './api/client.js';
 import { protectCardApi } from './api/cards.js';
 import { insightsApi } from './api/client.js';
+import { bnplApi } from './api/bnpl.js';
+import { mfaApi } from './api/layershield.js';
 
 const app = document.getElementById('app');
 
@@ -29,7 +31,9 @@ const state = {
   score: null,
   aiRate: null,
   cards: [],
-  insights: null
+  insights: null,
+  bnplOrders: [],
+  merchants: []
 };
 
 const render = () => {
@@ -98,6 +102,7 @@ const fetchSessionData = async () => {
     await fetchAiRate();
     await fetchCards();
     await fetchInsights();
+    await fetchBnpl();
   } catch (error) {
     // si falla, limpiar sesión
     localStorage.removeItem('cmlayer_token');
@@ -145,6 +150,21 @@ const fetchInsights = async () => {
     state.insights = data;
   } catch (error) {
     state.insights = null;
+  }
+};
+
+const fetchBnpl = async () => {
+  if (!state.session?.token) return;
+  try {
+    const [orders, merchants] = await Promise.all([
+      bnplApi.listOrders(),
+      bnplApi.listMerchants()
+    ]);
+    state.bnplOrders = orders || [];
+    state.merchants = merchants || [];
+  } catch (error) {
+    state.bnplOrders = [];
+    state.merchants = [];
   }
 };
 
@@ -210,6 +230,41 @@ document.addEventListener('click', async (e) => {
       render();
     } catch (error) {
       alert(error.message || 'No se pudo activar la tarjeta');
+    }
+  }
+});
+
+// Eventos BNPL
+document.addEventListener('submit', async (e) => {
+  if (e.target?.id === 'bnpl-form') {
+    e.preventDefault();
+    const form = new FormData(e.target);
+    const payload = {
+      merchantId: form.get('merchantId') || undefined,
+      amount: Number(form.get('amount') || 0),
+      installments: form.get('installments'),
+      description: form.get('description')
+    };
+    try {
+      await bnplApi.createOrder(payload);
+      await fetchBnpl();
+      alert('BNPL creado');
+      render();
+    } catch (error) {
+      alert(error.message || 'Error creando BNPL');
+    }
+  }
+  if (e.target?.id === 'bnpl-qr-form') {
+    e.preventDefault();
+    const form = new FormData(e.target);
+    const qrData = form.get('qrData');
+    try {
+      await bnplApi.createOrder({ qrData });
+      await fetchBnpl();
+      alert('BNPL vía QR creado');
+      render();
+    } catch (error) {
+      alert(error.message || 'Error con QR BNPL');
     }
   }
 });
