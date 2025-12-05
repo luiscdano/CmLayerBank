@@ -11,7 +11,8 @@ const state = {
     dashboard: null,
     goals: [],
     cards: [],
-    layershield: null
+    layershield: null,
+    analysis: null
   }
 };
 
@@ -66,14 +67,15 @@ const loginOrRegister = async (email, password) => {
 };
 
 const loadData = async () => {
-  const [accounts, dashboard, goals, cards, layershield] = await Promise.all([
+  const [accounts, dashboard, goals, cards, layershield, analysis] = await Promise.all([
     api('/api/accounts').catch(() => []),
     api('/api/dashboard-ai').catch(() => null),
     api('/api/goals').catch(() => []),
     api('/api/cards').catch(() => []),
-    api('/api/layershield').catch(() => null)
+    api('/api/layershield').catch(() => null),
+    api('/api/analysis/snapshot').catch(() => null)
   ]);
-  state.data = { accounts, dashboard, goals, cards, layershield };
+  state.data = { accounts, dashboard, goals, cards, layershield, analysis };
 };
 
 const renderStatus = (message) => {
@@ -206,6 +208,7 @@ const renderDashboardView = () => {
   const dashboard = state.data.dashboard;
   const goals = state.data.goals || [];
   const cards = state.data.cards || [];
+  const analysis = state.data.analysis;
 
   const insights = dashboard?.insights || ['Activa tu primer dashboard IA para ver recomendaciones.'];
   const recommendations = dashboard?.recommendations || [];
@@ -277,6 +280,50 @@ const renderDashboardView = () => {
                   .join('')
           }
         </div>
+      </div>
+      <div class="card">
+        <div class="section-header">
+          <p class="tag">Análisis (30 días)</p>
+        </div>
+        ${
+          analysis
+            ? `
+          <div class="metrics row">
+            <div>
+              <p class="label">Ingresos</p>
+              <p class="value">${formatCurrency(analysis.summary.income)}</p>
+            </div>
+            <div>
+              <p class="label">Gastos</p>
+              <p class="value">${formatCurrency(analysis.summary.expenses)}</p>
+            </div>
+            <div>
+              <p class="label">Neto</p>
+              <p class="value ${analysis.summary.net >= 0 ? 'positive' : 'negative'}">
+                ${formatCurrency(analysis.summary.net)}
+              </p>
+            </div>
+          </div>
+          <div class="grid two">
+            <div>
+              <p class="tag">Alertas</p>
+              <ul class="bullets">
+                ${analysis.alerts.map((a) => `<li>${a}</li>`).join('')}
+              </ul>
+            </div>
+            <div>
+              <p class="tag">Top categorías</p>
+              <ul class="bullets">
+                ${analysis.categories
+                  .slice(0, 3)
+                  .map((c) => `<li>${c.name}: ${formatCurrency(c.total)}</li>`)
+                  .join('') || '<li>Sin datos</li>'}
+              </ul>
+            </div>
+          </div>
+        `
+            : '<p class="muted">Activa transacciones para ver tu análisis.</p>'
+        }
       </div>
     </section>
 
@@ -354,6 +401,11 @@ const renderCajas = () => `
 
 const renderConfiguracion = () => {
   const ls = state.data.layershield?.settings;
+  const profile = state.data.layershield?.securityProfile;
+  const accounts = state.data.accounts || [];
+  const accountOptions = accounts
+    .map((acc) => `<option value="${acc.id}">${acc.name} (${acc.currency || 'DOP'})</option>`)
+    .join('');
   return `
     <section class="card">
       <p class="tag">Seguridad LayerShield™</p>
@@ -362,7 +414,36 @@ const renderConfiguracion = () => {
           ? `<p>Ghost mode: <strong>${ls.ghostMode ? 'Activo' : 'Inactivo'}</strong></p>`
           : '<p class="muted">No se pudo cargar LayerShield.</p>'
       }
-      <p class="muted">Configura detalles avanzados por API /api/layershield.</p>
+      <form class="form" id="layershield-form">
+        <label class="inline">
+          <input type="checkbox" name="mfaEnabled" ${profile?.mfaEnabled ? 'checked' : ''} />
+          MFA activo
+        </label>
+        <label class="inline">
+          <input type="checkbox" name="deviceBinding" ${profile?.deviceBinding ? 'checked' : ''} />
+          Vincular dispositivo
+        </label>
+        <label>Límite por transacción (DOP)
+          <input type="number" name="perTransaction" value="${profile?.spendLimits?.perTransaction || 0}" min="0" />
+        </label>
+        <label>Límite diario (DOP)
+          <input type="number" name="daily" value="${profile?.spendLimits?.daily || 0}" min="0" />
+        </label>
+        <button class="btn primary" type="submit">Guardar LayerShield</button>
+      </form>
+      <p class="muted">Trusted devices: ${profile?.trustedDevices?.length || 0}</p>
+    </section>
+
+    <section class="card">
+      <p class="tag">Tarjeta virtual Protect</p>
+      <form class="form" id="issue-protect-form">
+        <label>Cuenta asociada
+          <select name="accountId" required>
+            ${accountOptions}
+          </select>
+        </label>
+        <button class="btn secondary" type="submit">Emitir tarjeta Protect</button>
+      </form>
     </section>
   `;
 };
@@ -437,6 +518,52 @@ const renderShell = () => {
       renderShell();
     }
   });
+
+  const layerShieldForm = document.getElementById('layershield-form');
+  if (layerShieldForm) {
+    layerShieldForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const form = new FormData(layerShieldForm);
+      const payload = {
+        securityProfile: {
+          mfaEnabled: Boolean(form.get('mfaEnabled')),
+          deviceBinding: Boolean(form.get('deviceBinding')),
+          spendLimits: {
+            perTransaction: Number(form.get('perTransaction') || 0),
+            daily: Number(form.get('daily') || 0)
+          }
+        }
+      };
+      try {
+        await api('/api/layershield', { method: 'POST', body: JSON.stringify(payload) });
+        await loadData();
+        alert('LayerShield actualizado');
+        renderShell();
+      } catch (error) {
+        alert(error.message || 'No se pudo actualizar LayerShield');
+      }
+    });
+  }
+
+  const issueProtectForm = document.getElementById('issue-protect-form');
+  if (issueProtectForm) {
+    issueProtectForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const form = new FormData(issueProtectForm);
+      const accountId = form.get('accountId');
+      try {
+        await api('/api/cards', {
+          method: 'POST',
+          body: JSON.stringify({ accountId, type: 'virtual_protect' })
+        });
+        await loadData();
+        alert('Tarjeta Protect emitida');
+        renderShell();
+      } catch (error) {
+        alert(error.message || 'No se pudo emitir la tarjeta');
+      }
+    });
+  }
 
   const transferForm = document.getElementById('transfer-form');
   if (transferForm) {
