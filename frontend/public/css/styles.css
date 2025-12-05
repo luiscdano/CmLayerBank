@@ -201,6 +201,31 @@ input:focus {
   font-size: 12px;
 }
 
+.timeline {
+  display: grid;
+  gap: 12px;
+}
+
+.step {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid #4fd1ff;
+  margin-top: 4px;
+}
+
+.step.active .dot {
+  background: #4fd1ff;
+  box-shadow: 0 0 0 4px rgba(79, 209, 255, 0.15);
+}
+
 .positive {
   color: #6be3a4;
 }
