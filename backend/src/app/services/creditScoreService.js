@@ -93,7 +93,7 @@ class CreditScoreService {
     // Heurística de puntualidad: asumimos transacciones "status" completadas, usamos ratio de ingresos vs egresos
     const deposits = recent.filter((t) => ['deposit', 'transfer_in'].includes(t.type)).length;
     const withdrawals = recent.filter((t) => ['withdraw', 'transfer_out'].includes(t.type)).length;
-    const punctualidad =
+    const puntualidad =
       deposits + withdrawals > 0 ? Math.min(1, deposits / (deposits + withdrawals)) : 0.6;
 
     return { puntualidad, volumen, categorias };

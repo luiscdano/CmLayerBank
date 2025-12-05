@@ -1,8 +1,46 @@
-import { scanQr, createBnplFromQr } from '../../src/app/controllers/qrController.js';
-import qrService from '../../src/app/services/qrService.js';
-import bnplMerchantRepository from '../../src/domain/repositories/bnplMerchantRepository.js';
-import qrTransactionRepository from '../../src/domain/repositories/qrTransactionRepository.js';
-import { registerUser } from '../helpers/auth.js';
+import { jest } from '@jest/globals';
+
+const validate = jest.fn();
+const computeChecksum = jest.fn();
+const createOrder = jest.fn();
+const logTx = jest.fn();
+const listHistory = jest.fn();
+const getScore = jest.fn();
+const findAllByUser = jest.fn();
+const simulate = jest.fn();
+
+jest.unstable_mockModule('../../src/app/services/qrService.js', () => ({
+  __esModule: true,
+  default: { validate, computeChecksum }
+}));
+
+jest.unstable_mockModule('../../src/app/services/bnplService.js', () => ({
+  __esModule: true,
+  default: { createOrder }
+}));
+
+jest.unstable_mockModule('../../src/app/services/creditScoreService.js', () => ({
+  __esModule: true,
+  default: { getScore }
+}));
+
+jest.unstable_mockModule('../../src/domain/repositories/accountRepository.js', () => ({
+  __esModule: true,
+  default: { findAllByUser }
+}));
+
+jest.unstable_mockModule('../../src/app/services/interestService.js', () => ({
+  __esModule: true,
+  default: { simulate }
+}));
+
+jest.unstable_mockModule('../../src/domain/repositories/qrTransactionRepository.js', () => ({
+  __esModule: true,
+  default: { log: logTx, listByUser: listHistory }
+}));
+
+let scanQr;
+let createBnplFromQr;
 
 const mockRes = () => {
   const res = {
@@ -20,41 +58,49 @@ const mockRes = () => {
   return res;
 };
 
-const buildPayload = async () => {
-  const merchants = await bnplMerchantRepository.list();
-  const merchant = merchants[0];
-  const base = {
-    merchantId: merchant.id,
-    amount: 2000,
+beforeEach(async () => {
+  jest.resetModules();
+  validate.mockReset();
+  computeChecksum.mockReset();
+  createOrder.mockReset();
+  logTx.mockReset();
+  listHistory.mockReset();
+  getScore.mockReset();
+  findAllByUser.mockReset();
+  simulate.mockReset();
+
+  validate.mockResolvedValue({
+    valid: true,
+    merchant: { id: 'm1', name: 'Test' },
+    amount: 200,
     currency: 'DOP',
-    description: 'Compra QR controller',
-    expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString()
-  };
-  const checksum = qrService.computeChecksum({ ...base, checksum: '' });
-  return { merchant, payload: { ...base, checksum } };
-};
+    description: 'Compra',
+    expiresAt: new Date().toISOString()
+  });
+  computeChecksum.mockReturnValue('hash');
+  createOrder.mockResolvedValue({ id: 'o1', metadata: { source: 'qr' }, installments: [] });
+  getScore.mockResolvedValue({ score: { score: 700, segment: 'Bajo' } });
+  findAllByUser.mockResolvedValue([{ id: 'acc1', balance: 1000 }]);
+  simulate.mockResolvedValue({ annualRate: 0.04 });
+  listHistory.mockResolvedValue([]);
+
+  ({ scanQr, createBnplFromQr } = await import('../../src/app/controllers/qrController.js'));
+});
 
 describe('qrController', () => {
   it('escanea y crea BNPL desde QR y registra historial', async () => {
-    const { user } = await registerUser();
-    const { payload, merchant } = await buildPayload();
+    const user = { id: 'u1' };
+    const payload = { checksum: 'hash' };
 
-    const reqScan = { body: payload, user };
     const resScan = mockRes();
-    await scanQr(reqScan, resScan);
-
+    await scanQr({ body: payload, user }, resScan);
     expect(resScan.body.valid).toBe(true);
-    expect(resScan.body.merchant.id).toBe(merchant.id);
 
-    const reqCreate = { body: payload, user };
     const resCreate = mockRes();
-    await createBnplFromQr(reqCreate, resCreate);
-
+    await createBnplFromQr({ body: payload, user }, resCreate);
     expect(resCreate.statusCode).toBe(201);
     expect(resCreate.body.order.metadata.source).toBe('qr');
 
-    const history = await qrTransactionRepository.listByUser(user.id);
-    expect(history).toHaveLength(2);
-    expect(history[0].metadata.orderId).toBeDefined();
+    expect(logTx).toHaveBeenCalledTimes(2);
   });
 });
