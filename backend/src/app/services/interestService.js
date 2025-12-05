@@ -4,14 +4,42 @@ import savingsAutomationRepository from '../../domain/repositories/savingsAutoma
 import transactionService from './transactionService.js';
 import creditScoreService from './creditScoreService.js';
 
+const SEGMENT_PRICING = {
+  'Muy Bajo': { min: 0.03, max: 0.04 },
+  Bajo: { min: 0.04, max: 0.05 },
+  Medio: { min: 0.05, max: 0.06 },
+  Alto: { min: 0.06, max: 0.07 }
+};
+
 class InterestService {
-  computeRate({ balance, hasRecurrentPayments, hasCardUsage, hasScheduledDeposits }) {
-    let rate = 0.02; // base 2%
-    if (balance >= 5000) rate += 0.01;
-    if (hasRecurrentPayments) rate += 0.01;
-    if (hasCardUsage) rate += 0.01;
-    if (hasScheduledDeposits) rate += 0.02;
-    return Math.max(0.03, Math.min(rate, 0.07));
+  computeRate({ balance, hasRecurrentPayments, hasCardUsage, hasScheduledDeposits, segment }) {
+    const range = SEGMENT_PRICING[segment] || SEGMENT_PRICING.Medio;
+    let rate = (range.min + range.max) / 2;
+    const reasons = [`Segmento ${segment || 'Medio'} aplicado (${(range.min * 100).toFixed(1)}–${(range.max * 100).toFixed(1)}%)`];
+
+    if (hasScheduledDeposits) {
+      rate -= 0.002;
+      reasons.push('Depósitos programados activos');
+    }
+    if (hasRecurrentPayments) {
+      rate -= 0.001;
+      reasons.push('Pagos recurrentes estables');
+    }
+    if (hasCardUsage) {
+      rate += 0.0005;
+      reasons.push('Uso de tarjeta registrado');
+    }
+    if (balance >= 5000) {
+      rate -= 0.0005;
+      reasons.push('Buen nivel de balance');
+    }
+
+    const clamped = Math.max(range.min, Math.min(rate, range.max));
+    return {
+      rate: Number(clamped.toFixed(4)),
+      range,
+      reasons
+    };
   }
 
   async simulate(userId, accountId, payload = {}) {
@@ -26,26 +54,31 @@ class InterestService {
     const hasScheduledDeposits = automations.some((r) => r.accountId === accountId && r.status === 'active');
     const scoreData = await creditScoreService.getScore(userId);
     const score = scoreData?.score?.score ?? 500;
-    const rate = this.computeRate({
+    const segment = scoreData?.score?.segment || 'Medio';
+    const pricing = this.computeRate({
       balance: Number(account.balance || 0),
       hasRecurrentPayments: Boolean(payload.hasRecurrentPayments),
       hasCardUsage: Boolean(payload.hasCardUsage),
       hasScheduledDeposits,
-      score
+      segment
     });
 
-    const monthlyInterest = (Number(account.balance) * rate) / 12;
+    const monthlyInterest = (Number(account.balance) * pricing.rate) / 12;
     return {
       accountId,
-      annualRate: Number(rate.toFixed(4)),
+      segment,
+      annualRate: Number(pricing.rate.toFixed(4)),
+      range: pricing.range,
       monthlyProjection: Number(monthlyInterest.toFixed(2)),
       factors: {
         balance: Number(account.balance || 0),
         hasRecurrentPayments: Boolean(payload.hasRecurrentPayments),
         hasCardUsage: Boolean(payload.hasCardUsage),
         hasScheduledDeposits,
-        score
-      }
+        score,
+        segment
+      },
+      explanation: pricing.reasons
     };
   }
 
