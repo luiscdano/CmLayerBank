@@ -53,6 +53,20 @@
 - No exponer secretos en logs; usar `::add-mask::`.
 - No usar runners self-hosted con acceso a redes sensibles sin endurecimiento.
 
+## 10.1 Logging y Auditoría (v2)
+- Logs estructurados (Pino) en formato JSON: timestamp, método, URL, status, userId (si aplica), deviceId (cabecera opcional).
+- Niveles por estado HTTP: 2xx/3xx → info; 4xx → warn; 5xx → error.
+- Dev usa pino-pretty; prod en JSON para centralizar en observabilidad.
+- Eventos críticos (fraud guard, MFA, dispositivos) se registran en LayerShield y risk_events.
+
+## 10.2 Rate Limiting (Hardening)
+- Límites aplicados a endpoints sensibles:
+  - Login: 15 min, máx. 20.
+  - MFA: 10 min, máx. 15.
+  - QR/BNPL: 5 min, máx. 40.
+  - IA rate/insights: 1 min, máx. 60.
+- Objetivo: mitigar fuerza bruta y abuso de APIs expuestas.
+
 ## 11. Playbook de respuesta a incidentes
 - Clasificación: Criticidad Alta (RCE/escalada/exfiltración), Media (DoS limitado, bug auth parcial), Baja (info leak menor).
 - Contención: revocar tokens/llaves, deshabilitar rutas afectadas, aislar workloads.
