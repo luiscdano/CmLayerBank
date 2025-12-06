@@ -8,6 +8,7 @@ import { KidsHomePage } from './pages/kids-home.js';
 import { KidsMissionsPage } from './pages/kids-missions.js';
 import { TutorKidsPage } from './pages/kids-tutor.js';
 import { CardsPage } from './pages/cards.js';
+import { LandingPage } from './pages/landing.js';
 import { palette } from './ui/theme.js';
 import { api, authApi, scoreApi, aiRateApi, setToken } from './api/client.js';
 import { protectCardApi } from './api/cards.js';
@@ -16,10 +17,12 @@ import { bnplApi } from './api/bnpl.js';
 import { mfaApi } from './api/layershield.js';
 import { qrApi } from './api/qr.js';
 import { kidsApi } from './api/kids.js';
+import { contactApi } from './api/contact.js';
 
 const app = document.getElementById('app');
 
 const ROUTES = {
+  landing: LandingPage,
   home: HomePage,
   login: () => import('./pages/login.js').then((m) => m.LoginPage()),
   dashboard: DashboardPage,
@@ -32,7 +35,8 @@ const ROUTES = {
 };
 
 const state = {
-  view: 'home',
+  view: 'landing',
+  access: false,
   session: null,
   score: null,
   aiRate: null,
@@ -46,9 +50,9 @@ const state = {
 
 const render = () => {
   if (!app) return;
-    const nav = Nav({ current: state.view, views: Object.keys(ROUTES) });
+  const nav = state.access ? Nav({ current: state.view, views: Object.keys(ROUTES).filter((v) => v !== 'landing') }) : '';
   const renderPage = async () => {
-    const pageFactory = ROUTES[state.view] || HomePage;
+    const pageFactory = ROUTES[state.view] || LandingPage;
     const pageContent =
       typeof pageFactory === 'function' && pageFactory.constructor.name === 'AsyncFunction'
         ? await pageFactory(state)
@@ -62,12 +66,14 @@ const render = () => {
       palette
     });
 
-    document.querySelectorAll('[data-view]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.view = btn.dataset.view;
-        render();
+    if (state.access) {
+      document.querySelectorAll('[data-view]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.view = btn.dataset.view;
+          render();
+        });
       });
-    });
+    }
 
     const loginForm = document.getElementById('login-form');
     if (loginForm) {
@@ -152,6 +158,35 @@ const render = () => {
         } catch (error) {
           alert(error.message || 'No se pudo registrar movimiento');
         }
+      });
+    }
+
+    const contactForm = document.getElementById('contact-form');
+    if (contactForm) {
+      contactForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const form = new FormData(contactForm);
+        const statusEl = document.getElementById('contact-status');
+        statusEl.textContent = 'Enviando...';
+        try {
+          await contactApi.send({
+            name: form.get('name'),
+            email: form.get('email'),
+            message: form.get('message')
+          });
+          statusEl.textContent = 'Mensaje enviado. Gracias por contactarnos.';
+          contactForm.reset();
+        } catch (error) {
+          statusEl.textContent = error.message || 'No se pudo enviar. Intenta más tarde.';
+        }
+      });
+    }
+
+    const accessBtn = document.getElementById('btn-access-login');
+    if (accessBtn) {
+      accessBtn.addEventListener('click', () => {
+        state.view = 'login';
+        render();
       });
     }
   };
@@ -263,13 +298,17 @@ const createBnplFromQr = async (qrData) => {
 };
 
 const hydrate = async () => {
+  const params = new URLSearchParams(window.location.search);
+  const hasAccess = params.get('access') === 'true';
+  state.access = hasAccess;
+  state.view = hasAccess ? 'login' : 'landing';
   const token = localStorage.getItem('cmlayer_token');
   const userRaw = localStorage.getItem('cmlayer_user');
   if (token) {
     setToken(token);
     state.session = { token, user: userRaw ? JSON.parse(userRaw) : null };
     await fetchSessionData();
-    state.view = 'dashboard';
+    state.view = hasAccess ? 'dashboard' : 'landing';
   }
   render();
 };

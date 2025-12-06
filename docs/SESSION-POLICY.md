@@ -20,6 +20,11 @@
 - Resetear estado global (usuario y datos asociados).
 - Redirigir a `/login`.
 
+## Registro público
+- El registro público está deshabilitado (HTTP 403 en `/api/auth/register` a menos que `ALLOW_SIGNUP=true`).
+- Los usuarios se crean solo de forma interna/seed (propietario Adm1@cmlayerbank.com) hasta nuevo aviso.
+- El acceso al login se expone únicamente mediante flag de acceso en la URL (parámetro de control).
+
 ## Consideraciones futuras (refresh token)
 - Guardar refresh en cookie HttpOnly/SameSite=Lax o en storage seguro.
 - Rotación de refresh en cada uso; revocar en servidor al usarse/expirar.

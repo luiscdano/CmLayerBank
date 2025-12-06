@@ -26,6 +26,11 @@
 - POST `/api/credit/score` — body `{ puntualidad?, volumen?, categorias? }` → 200 `{ score: { score, segment, factors, explained }, history }`.
   - 401/403 si sin token; 422 validación.
 
+## Contacto (landing)
+- POST `/api/contact` — body `{ name, email, message, source? }` → 202 `{ message }`.
+  - Envía correo a `CONTACT_TO` si SMTP configurado; en modo dev registra en log y responde 202.
+  - Rate limit aplicado.
+
 ## IA Interest Rate™
 - POST `/api/interest/:accountId/simulate` — body `{ hasRecurrentPayments?, hasCardUsage? }` → 200 `{ annualRate, monthlyProjection, factors }`.
 - POST `/api/interest/:accountId/apply` — body idem → 201 `{ annualRate, monthlyProjection, factors, ledger }`.

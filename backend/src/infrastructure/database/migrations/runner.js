@@ -1,8 +1,9 @@
 import db from '../client.js';
 import migration001 from './001_base.js';
 import migration002 from './002_security_kids_bnpl.js';
+import migration003 from './003_seed_admin.js';
 
-const migrations = [migration001, migration002];
+const migrations = [migration001, migration002, migration003];
 
 const ensureSchemaMigrations = async () => {
   await db.query(`

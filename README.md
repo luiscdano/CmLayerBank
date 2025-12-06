@@ -7,6 +7,8 @@ CmLayerBank es un neobanco conceptual diseñado para establecer un nuevo estánd
 
 El propósito de este documento es presentar una visión consolidada, profesional y técnica del proyecto, incluyendo arquitectura, funcionalidades, innovación y análisis estratégico global.
 
+⚠️ Nota de acceso: La web pública en https://www.cmlayerbank.com muestra solo una landing “Preparing…” con formulario de contacto. El acceso al panel/logín está oculto y solo visible con un flag de acceso (uso interno). El registro público está deshabilitado; los usuarios se crean de forma interna.
+
 ⸻
 
 Índice General

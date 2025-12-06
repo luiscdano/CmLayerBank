@@ -37,6 +37,7 @@ import qrRoutes from './app/routes/qrRoutes.js';
 import kidsRoutes from './app/routes/kidsRoutes.js';
 import rateLimit from './app/middleware/rateLimit.js';
 import loggerMiddleware from './app/middleware/logger.js';
+import contactRoutes from './app/routes/contactRoutes.js';
 
 const app = express();
 
@@ -71,6 +72,7 @@ const rlQrBnpl = rateLimit({ windowMs: 5 * 60 * 1000, max: 40 });
 const rlInsights = rateLimit({ windowMs: 1 * 60 * 1000, max: 60 });
 
 app.use('/api/auth', rlLogin, authRoutes);
+app.use('/api/contact', contactRoutes);
 app.use('/api/accounts', authenticate, accountRoutes);
 app.use('/api/transactions', authenticate, transactionRoutes);
 app.use('/api/goals', goalRoutes);

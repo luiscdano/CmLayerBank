@@ -7,6 +7,9 @@ const sendError = (res, error) => {
 
 export const register = async (req, res) => {
   try {
+    if (process.env.ALLOW_SIGNUP !== 'true') {
+      return res.status(403).json({ message: 'Registro deshabilitado' });
+    }
     const result = await authService.register(req.body);
     return res.status(201).json(result);
   } catch (error) {
