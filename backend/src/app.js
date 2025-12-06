@@ -36,6 +36,7 @@ import fraudGuardRoutes from './app/routes/fraudGuardRoutes.js';
 import qrRoutes from './app/routes/qrRoutes.js';
 import kidsRoutes from './app/routes/kidsRoutes.js';
 import rateLimit from './app/middleware/rateLimit.js';
+import loggerMiddleware from './app/middleware/logger.js';
 
 const app = express();
 
@@ -61,6 +62,7 @@ app.use(
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+app.use(loggerMiddleware);
 
 // rate limits
 const rlLogin = rateLimit({ windowMs: 15 * 60 * 1000, max: 20 });
