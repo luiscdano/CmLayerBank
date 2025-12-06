@@ -7,7 +7,7 @@ CmLayerBank es un neobanco conceptual diseñado para establecer un nuevo estánd
 
 El propósito de este documento es presentar una visión consolidada, profesional y técnica del proyecto, incluyendo arquitectura, funcionalidades, innovación y análisis estratégico global.
 
-⚠️ Nota de acceso: La web pública en https://www.cmlayerbank.com muestra solo la landing “Launching Soon” con formulario de contacto (envía a luiscdano@gmail.com). El panel/logín es privado (solo usuario seed Adm1@cmlayerbank.com) y el registro público está deshabilitado; las cuentas se crean de forma interna. Para correo real, configurar CONTACT_TO/SMTP_HOST/SMTP_USER/SMTP_PASS/SMTP_FROM.
+⚠️ Nota de acceso: La web pública en https://www.cmlayerbank.com muestra solo la landing “Launching Soon” con formulario de contacto (envía a luiscdano@gmail.com). El panel/logín es privado (solo usuario seed Adm1@cmlayerbank.com) y el registro público está deshabilitado; las cuentas se crean de forma interna. Para correo real, configurar CONTACT_TO/RESEND_API_KEY/MAIL_FROM (Resend).
 
 ⸻
 

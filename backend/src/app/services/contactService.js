@@ -1,60 +1,38 @@
-import nodemailer from 'nodemailer';
-import { logger } from '../middleware/logger.js';
+import { Resend } from 'resend';
 
-const CONTACT_TO = process.env.CONTACT_TO || 'luiscdano@gmail.com';
-
-const buildTransport = () => {
-  if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) return null;
-  const port = Number(process.env.SMTP_PORT || 587);
-  return nodemailer.createTransport({
-    host: process.env.SMTP_HOST,
-    port,
-    secure: port === 465,
-    auth: {
-      user: process.env.SMTP_USER,
-      pass: process.env.SMTP_PASS
-    }
-  });
+const getClient = () => {
+  if (!process.env.RESEND_API_KEY) return null;
+  return new Resend(process.env.RESEND_API_KEY);
 };
 
-const isValidEmail = (val) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(val || '');
+export async function sendContactEmail({ name, email, message, device, language, source }) {
+  const client = getClient();
 
-class ContactService {
-  async handleContact({ name, email, message, source, ip, device, language }) {
-    if (!name || !email || !message) {
-      const error = new Error('Campos obligatorios: nombre, email, mensaje');
-      error.status = 400;
-      throw error;
-    }
-    if (!isValidEmail(email)) {
-      const error = new Error('Email inválido');
-      error.status = 400;
-      throw error;
-    }
+  if (!client) {
+    console.warn('RESEND: API key no configurada, modo dev');
+    return { ok: false, devMode: true };
+  }
 
-    const transporter = buildTransport();
-    const content = `Nuevo contacto desde ${source || 'LandingPage'}\n\nNombre: ${name}\nEmail: ${email}\nMensaje: ${message}\nDevice: ${device || 'N/A'}\nLanguage: ${language || 'N/A'}\nIP: ${ip || 'N/A'}\nFecha: ${new Date().toISOString()}`;
+  try {
+    await client.emails.send({
+      from: process.env.MAIL_FROM,
+      to: process.env.CONTACT_TO,
+      subject: `Nuevo mensaje de contacto — ${name}`,
+      html: `
+        <h2>Nuevo mensaje desde CmLayerBank</h2>
+        <p><strong>Nombre:</strong> ${name}</p>
+        <p><strong>Email:</strong> ${email}</p>
+        <p><strong>Mensaje:</strong><br>${message}</p>
+        <hr/>
+        <p><strong>Device:</strong> ${device}</p>
+        <p><strong>Idioma:</strong> ${language}</p>
+        <p><strong>Source:</strong> ${source}</p>
+      `
+    });
 
-    if (!transporter) {
-      logger.warn({ event: 'contact_dev_mode', name, email, message });
-      return { accepted: false, devMode: true };
-    }
-
-    try {
-      await transporter.sendMail({
-        from: process.env.SMTP_FROM || CONTACT_TO,
-        to: CONTACT_TO,
-        subject: 'Nuevo contacto desde CmLayerBank',
-        text: content
-      });
-    } catch (err) {
-      logger.error({ event: 'contact_send_fail', error: err.message });
-      return { accepted: false, devMode: true };
-    }
-
-    return { accepted: true };
+    return { ok: true };
+  } catch (error) {
+    console.error('RESEND ERROR:', error);
+    return { ok: false, error };
   }
 }
-
-const contactService = new ContactService();
-export default contactService;
