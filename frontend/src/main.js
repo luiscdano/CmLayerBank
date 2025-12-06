@@ -54,6 +54,7 @@ const render = () => {
     state.view = 'landing';
     window.history.replaceState({}, '', '/');
   }
+  const isLanding = state.view === 'landing';
   const navViews = Object.keys(ROUTES).filter((v) => !['landing', 'login'].includes(v));
   const nav = isAuthenticated ? Nav({ current: state.view, views: navViews }) : '';
   const actions = isAuthenticated
@@ -61,7 +62,7 @@ const render = () => {
         <span class="pill">${state.session?.user?.email || 'Admin'}</span>
         <button class="btn ghost" id="btn-logout">Cerrar sesión</button>
       </div>`
-    : `<div class="top-actions"><button class="btn ghost" id="btn-top-login">Log In</button></div>`;
+    : `<div class="top-actions"><button class="btn pill-button" id="btn-top-login">Log In</button></div>`;
   const renderPage = async () => {
     const pageFactory = ROUTES[state.view] || LandingPage;
     const pageContent =
@@ -75,7 +76,9 @@ const render = () => {
       nav,
       content: pageContent,
       palette,
-      actions
+      actions,
+      bare: isLanding,
+      brand: 'CMLAYERBANK'
     });
 
     if (isAuthenticated) {
