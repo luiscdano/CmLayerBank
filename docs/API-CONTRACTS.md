@@ -28,7 +28,7 @@
 
 ## Contacto (landing)
 - POST `/api/contact` — body `{ name, email, message, device?, language?, source? }` → 202 `{ message }`.
-  - Envía correo a `CONTACT_TO` (`luiscdano@gmail.com` por defecto) si SMTP configurado; en modo dev registra en log y responde 202.
+  - Envía correo a `CONTACT_TO` (`luiscdano@gmail.com` por defecto) si SMTP configurado (`SMTP_HOST/SMTP_PORT/SMTP_USER/SMTP_PASS/SMTP_FROM`); en modo dev registra en log y responde 202.
   - Incluye metadata básica: device, language, IP y timestamp.
   - Rate limit aplicado.
 
