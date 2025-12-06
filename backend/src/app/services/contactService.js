@@ -5,10 +5,11 @@ const CONTACT_TO = process.env.CONTACT_TO || 'luiscdano@gmail.com';
 
 const buildTransport = () => {
   if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) return null;
+  const port = Number(process.env.SMTP_PORT || 587);
   return nodemailer.createTransport({
     host: process.env.SMTP_HOST,
-    port: Number(process.env.SMTP_PORT || 587),
-    secure: false,
+    port,
+    secure: port === 465,
     auth: {
       user: process.env.SMTP_USER,
       pass: process.env.SMTP_PASS
@@ -39,12 +40,17 @@ class ContactService {
       return { accepted: false, devMode: true };
     }
 
-    await transporter.sendMail({
-      from: process.env.SMTP_FROM || CONTACT_TO,
-      to: CONTACT_TO,
-      subject: 'Nuevo contacto desde CmLayerBank',
-      text: content
-    });
+    try {
+      await transporter.sendMail({
+        from: process.env.SMTP_FROM || CONTACT_TO,
+        to: CONTACT_TO,
+        subject: 'Nuevo contacto desde CmLayerBank',
+        text: content
+      });
+    } catch (err) {
+      logger.error({ event: 'contact_send_fail', error: err.message });
+      return { accepted: false, devMode: true };
+    }
 
     return { accepted: true };
   }
