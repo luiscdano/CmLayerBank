@@ -36,7 +36,6 @@ const ROUTES = {
 
 const state = {
   view: 'landing',
-  access: false,
   session: null,
   score: null,
   aiRate: null,
@@ -50,7 +49,19 @@ const state = {
 
 const render = () => {
   if (!app) return;
-  const nav = state.access ? Nav({ current: state.view, views: Object.keys(ROUTES).filter((v) => v !== 'landing') }) : '';
+  const isAuthenticated = Boolean(state.session?.token);
+  if (!isAuthenticated && state.view !== 'landing' && state.view !== 'login') {
+    state.view = 'landing';
+    window.history.replaceState({}, '', '/');
+  }
+  const navViews = Object.keys(ROUTES).filter((v) => !['landing', 'login'].includes(v));
+  const nav = isAuthenticated ? Nav({ current: state.view, views: navViews }) : '';
+  const actions = isAuthenticated
+    ? `<div class="top-actions">
+        <span class="pill">${state.session?.user?.email || 'Admin'}</span>
+        <button class="btn ghost" id="btn-logout">Cerrar sesión</button>
+      </div>`
+    : `<div class="top-actions"><button class="btn ghost" id="btn-top-login">Log In</button></div>`;
   const renderPage = async () => {
     const pageFactory = ROUTES[state.view] || LandingPage;
     const pageContent =
@@ -63,15 +74,38 @@ const render = () => {
     app.innerHTML = appLayout({
       nav,
       content: pageContent,
-      palette
+      palette,
+      actions
     });
 
-    if (state.access) {
+    if (isAuthenticated) {
       document.querySelectorAll('[data-view]').forEach((btn) => {
         btn.addEventListener('click', () => {
           state.view = btn.dataset.view;
           render();
         });
+      });
+    }
+
+    const loginAction = document.getElementById('btn-top-login');
+    if (loginAction) {
+      loginAction.addEventListener('click', () => {
+        state.view = 'login';
+        window.history.pushState({}, '', '/login');
+        render();
+      });
+    }
+
+    const logoutAction = document.getElementById('btn-logout');
+    if (logoutAction) {
+      logoutAction.addEventListener('click', () => {
+        localStorage.removeItem('cmlayer_token');
+        localStorage.removeItem('cmlayer_user');
+        state.session = null;
+        setToken(null);
+        state.view = 'landing';
+        window.history.replaceState({}, '', '/');
+        render();
       });
     }
 
@@ -92,6 +126,7 @@ const render = () => {
             localStorage.setItem('cmlayer_token', token);
             localStorage.setItem('cmlayer_user', JSON.stringify(user));
             state.view = 'dashboard';
+            window.history.replaceState({}, '', '/');
             await fetchSessionData();
             render();
           } else {
@@ -167,26 +202,20 @@ const render = () => {
         e.preventDefault();
         const form = new FormData(contactForm);
         const statusEl = document.getElementById('contact-status');
-        statusEl.textContent = 'Enviando...';
+        if (statusEl) statusEl.textContent = 'Enviando...';
         try {
           await contactApi.send({
             name: form.get('name'),
             email: form.get('email'),
-            message: form.get('message')
+            message: form.get('message'),
+            device: navigator?.userAgent || 'web',
+            language: navigator?.language || navigator?.userLanguage || 'es'
           });
-          statusEl.textContent = 'Mensaje enviado. Gracias por contactarnos.';
+          if (statusEl) statusEl.textContent = 'Mensaje enviado';
           contactForm.reset();
         } catch (error) {
-          statusEl.textContent = error.message || 'No se pudo enviar. Intenta más tarde.';
+          if (statusEl) statusEl.textContent = 'No se pudo enviar el mensaje';
         }
-      });
-    }
-
-    const accessBtn = document.getElementById('btn-access-login');
-    if (accessBtn) {
-      accessBtn.addEventListener('click', () => {
-        state.view = 'login';
-        render();
       });
     }
   };
@@ -211,7 +240,7 @@ const fetchSessionData = async () => {
     localStorage.removeItem('cmlayer_user');
     state.session = null;
     setToken(null);
-    state.view = 'login';
+    state.view = 'landing';
   }
 };
 
@@ -298,17 +327,15 @@ const createBnplFromQr = async (qrData) => {
 };
 
 const hydrate = async () => {
-  const params = new URLSearchParams(window.location.search);
-  const hasAccess = params.get('access') === 'true';
-  state.access = hasAccess;
-  state.view = hasAccess ? 'login' : 'landing';
+  state.view = window.location.pathname === '/login' ? 'login' : 'landing';
   const token = localStorage.getItem('cmlayer_token');
   const userRaw = localStorage.getItem('cmlayer_user');
   if (token) {
     setToken(token);
     state.session = { token, user: userRaw ? JSON.parse(userRaw) : null };
     await fetchSessionData();
-    state.view = hasAccess ? 'dashboard' : 'landing';
+    state.view = 'dashboard';
+    window.history.replaceState({}, '', '/');
   }
   render();
 };
@@ -428,4 +455,3 @@ document.addEventListener('submit', async (e) => {
     }
   }
 });
-import { mfaApi } from './api/layershield.js';

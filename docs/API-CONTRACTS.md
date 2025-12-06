@@ -27,8 +27,9 @@
   - 401/403 si sin token; 422 validación.
 
 ## Contacto (landing)
-- POST `/api/contact` — body `{ name, email, message, source? }` → 202 `{ message }`.
-  - Envía correo a `CONTACT_TO` si SMTP configurado; en modo dev registra en log y responde 202.
+- POST `/api/contact` — body `{ name, email, message, device?, language?, source? }` → 202 `{ message }`.
+  - Envía correo a `CONTACT_TO` (`luiscdano@gmail.com` por defecto) si SMTP configurado; en modo dev registra en log y responde 202.
+  - Incluye metadata básica: device, language, IP y timestamp.
   - Rate limit aplicado.
 
 ## IA Interest Rate™

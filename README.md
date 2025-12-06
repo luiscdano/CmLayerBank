@@ -7,7 +7,7 @@ CmLayerBank es un neobanco conceptual diseñado para establecer un nuevo estánd
 
 El propósito de este documento es presentar una visión consolidada, profesional y técnica del proyecto, incluyendo arquitectura, funcionalidades, innovación y análisis estratégico global.
 
-⚠️ Nota de acceso: La web pública en https://www.cmlayerbank.com muestra solo una landing “Preparing…” con formulario de contacto. El acceso al panel/logín está oculto y solo visible con un flag de acceso (uso interno). El registro público está deshabilitado; los usuarios se crean de forma interna.
+⚠️ Nota de acceso: La web pública en https://www.cmlayerbank.com muestra solo la landing “Launching Soon” con formulario de contacto (envía a luiscdano@gmail.com). El panel/logín es privado (solo usuario seed Adm1@cmlayerbank.com) y el registro público está deshabilitado; las cuentas se crean de forma interna.
 
 ⸻
 
@@ -685,6 +685,7 @@ Referencia adicional
 Estado actual (MVP funcional)
 	•	Reales: login/sesión, CmLayerScore v1, IA Interest Rate v1, LayerShield v1 (MFA/device binding mock), Protect virtual (issue/freeze), insights v1.
 	•	En preparación (modelo/contrato, sin lógica final expuesta): BNPL, QR-Pay Later.
+	•	Landing pública “Launching Soon” con contacto a luiscdano@gmail.com; acceso completo solo tras login de administrador seed (registro público bloqueado).
 
 ⸻
 

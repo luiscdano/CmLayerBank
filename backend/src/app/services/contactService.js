@@ -16,16 +16,23 @@ const buildTransport = () => {
   });
 };
 
+const isValidEmail = (val) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(val || '');
+
 class ContactService {
-  async handleContact({ name, email, message, source, ip }) {
+  async handleContact({ name, email, message, source, ip, device, language }) {
     if (!name || !email || !message) {
       const error = new Error('Campos obligatorios: nombre, email, mensaje');
       error.status = 400;
       throw error;
     }
+    if (!isValidEmail(email)) {
+      const error = new Error('Email inválido');
+      error.status = 400;
+      throw error;
+    }
 
     const transporter = buildTransport();
-    const content = `Nuevo contacto desde ${source || 'landing'}\n\nNombre: ${name}\nEmail: ${email}\nMensaje: ${message}\nIP: ${ip || 'N/A'}\nFecha: ${new Date().toISOString()}`;
+    const content = `Nuevo contacto desde ${source || 'LandingPage'}\n\nNombre: ${name}\nEmail: ${email}\nMensaje: ${message}\nDevice: ${device || 'N/A'}\nLanguage: ${language || 'N/A'}\nIP: ${ip || 'N/A'}\nFecha: ${new Date().toISOString()}`;
 
     if (!transporter) {
       logger.warn({ event: 'contact_dev_mode', name, email, message });
