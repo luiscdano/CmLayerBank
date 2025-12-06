@@ -35,6 +35,7 @@ import aiAnomalyRoutes from './app/routes/aiAnomalyRoutes.js';
 import fraudGuardRoutes from './app/routes/fraudGuardRoutes.js';
 import qrRoutes from './app/routes/qrRoutes.js';
 import kidsRoutes from './app/routes/kidsRoutes.js';
+import rateLimit from './app/middleware/rateLimit.js';
 
 const app = express();
 
@@ -61,7 +62,13 @@ app.use(
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-app.use('/api/auth', authRoutes);
+// rate limits
+const rlLogin = rateLimit({ windowMs: 15 * 60 * 1000, max: 20 });
+const rlMfa = rateLimit({ windowMs: 10 * 60 * 1000, max: 15 });
+const rlQrBnpl = rateLimit({ windowMs: 5 * 60 * 1000, max: 40 });
+const rlInsights = rateLimit({ windowMs: 1 * 60 * 1000, max: 60 });
+
+app.use('/api/auth', rlLogin, authRoutes);
 app.use('/api/accounts', authenticate, accountRoutes);
 app.use('/api/transactions', authenticate, transactionRoutes);
 app.use('/api/goals', goalRoutes);
@@ -80,13 +87,13 @@ app.use('/api/auto-savings', autoSavingsRoutes);
 app.use('/api/interest', interestRoutes);
 app.use('/api/analysis', financialAnalysisRoutes);
 app.use('/api/bnpl', bnplRoutes);
-app.use('/api/ai/interest-rate', aiRateRoutes);
-app.use('/api/layershield/mfa', layerShieldMfaRoutes);
-app.use('/api/ai/insights', aiInsightsRoutes);
+app.use('/api/ai/interest-rate', rlInsights, aiRateRoutes);
+app.use('/api/layershield/mfa', rlMfa, layerShieldMfaRoutes);
+app.use('/api/ai/insights', rlInsights, aiInsightsRoutes);
 app.use('/api/ai/behavior-flags', aiBehaviorRoutes);
 app.use('/api/ai/anomalies', aiAnomalyRoutes);
 app.use('/api/ai/fraud-guard', fraudGuardRoutes);
-app.use('/api/qr', qrRoutes);
+app.use('/api/qr', rlQrBnpl, qrRoutes);
 app.use('/api/kids', kidsRoutes);
 
 app.get('/api/health', (_req, res) => {
