@@ -1,4 +1,7 @@
 import layerShieldRepository from '../../domain/repositories/layerShieldRepository.js';
+import mfaCodeRepository from '../../domain/repositories/mfaCodeRepository.js';
+import deviceRepository from '../../domain/repositories/deviceRepository.js';
+import trustedDeviceRepository from '../../domain/repositories/trustedDeviceRepository.js';
 import crypto from 'node:crypto';
 
 class LayerShieldService {
@@ -54,7 +57,9 @@ class LayerShieldService {
 
   async generateMfaCode(userId) {
     const code = String(Math.floor(100000 + Math.random() * 900000));
-    await layerShieldRepository.logEvent(userId, 'mfa_code_generated', { codePreview: code.slice(0, 2) });
+    const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
+    await mfaCodeRepository.createCode(userId, code, expiresAt);
+    await layerShieldRepository.logEvent(userId, 'mfa_code_generated', { codePreview: code.slice(0, 2), expiresAt });
     return { code, expiresIn: 300 };
   }
 
@@ -64,14 +69,28 @@ class LayerShieldService {
       error.status = 400;
       throw error;
     }
+    const latest = await mfaCodeRepository.getLatestValid(userId);
+    if (!latest) {
+      const error = new Error('Código expirado o inexistente');
+      error.status = 400;
+      throw error;
+    }
+    const valid = await mfaCodeRepository.verifyCode(latest.id, code);
+    if (!valid) {
+      const error = new Error('Código incorrecto');
+      error.status = 400;
+      throw error;
+    }
+    await mfaCodeRepository.consume(latest.id);
     await layerShieldRepository.logEvent(userId, 'mfa_verified', { codePreview: code.slice(0, 2) });
     return { verified: true };
   }
 
   async bindDevice(userId, deviceName) {
-    const deviceId = crypto.randomUUID();
-    await layerShieldRepository.logEvent(userId, 'device_bound', { deviceId, deviceName });
-    return { deviceId, deviceName, trusted: true };
+    const device = await deviceRepository.create({ userId, deviceFingerprint: null, name: deviceName });
+    await trustedDeviceRepository.add({ userId, deviceId: device.id });
+    await layerShieldRepository.logEvent(userId, 'device_bound', { deviceId: device.id, deviceName });
+    return { deviceId: device.id, deviceName, trusted: true };
   }
 
   extractSecurityProfile(settings) {
