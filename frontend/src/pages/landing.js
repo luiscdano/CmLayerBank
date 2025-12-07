@@ -1,16 +1,12 @@
 export const LandingPage = () => `
   <section class="landing-hero premium-full fade-in">
-    <div class="hero-row">
-      <div class="hero-left">
-        <img src="/assets/logo-neon.png" alt="CmLayerBank" class="hero-logo" />
-      </div>
-      <div class="hero-right">
-        <span class="hero-badge">CMLAYERBANK</span>
-        <h1 class="hero-title-premium soft-float">CmLayerBank</h1>
-        <p class="hero-slogan-premium">Tu dinero, con inteligencia.</p>
-        <p class="hero-subtext">Neobanco dominicano diseñado con IA, seguridad y transparencia.</p>
-        <p class="hero-launch neon">LAUNCHING SOON</p>
-      </div>
+    <div class="hero-stack">
+      <img src="/assets/logo-neon.png" alt="CmLayerBank" class="hero-logo-top soft-float" />
+      <span class="hero-badge">CMLAYERBANK</span>
+      <h1 class="hero-title-premium soft-float">CmLayerBank</h1>
+      <p class="hero-slogan-premium">Tu dinero, con inteligencia.</p>
+      <p class="hero-subtext">Neobanco dominicano diseñado con IA, seguridad y transparencia.</p>
+      <p class="hero-launch neon">LAUNCHING SOON</p>
     </div>
     <div class="contact-float">
       <div class="contact-card-premium soft-float">
