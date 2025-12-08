@@ -3,6 +3,19 @@ import pinoHttp from 'pino-http';
 
 const baseLogger = pino({
   level: process.env.LOG_LEVEL || 'info',
+  redact: {
+    paths: [
+      'req.headers.authorization',
+      'req.headers.cookie',
+      'req.headers["x-api-key"]',
+      'req.headers["x-device-id"]',
+      'req.headers["x-user-token"]',
+      'req.body.password',
+      'req.body.token',
+      'req.body.refreshToken'
+    ],
+    censor: '[REDACTED]'
+  },
   transport: process.env.NODE_ENV === 'production' ? undefined : { target: 'pino-pretty' }
 });
 

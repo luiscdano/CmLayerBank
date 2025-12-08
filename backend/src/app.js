@@ -5,6 +5,7 @@ const envFile = process.env.NODE_ENV === 'test' ? '.env.test' : '.env';
 dotenv.config({ path: path.resolve(process.cwd(), envFile) });
 
 import express from 'express';
+import helmet from 'helmet';
 import cors from 'cors';
 import config from './infrastructure/config/config.js';
 import authRoutes from './app/routes/authRoutes.js';
@@ -38,6 +39,10 @@ import kidsRoutes from './app/routes/kidsRoutes.js';
 import rateLimit from './app/middleware/rateLimit.js';
 import loggerMiddleware from './app/middleware/logger.js';
 import contactRoutes from './app/routes/contactRoutes.js';
+import {
+  metricsMiddleware,
+  metricsHandler
+} from './infrastructure/metrics/metrics.js';
 
 const app = express();
 
@@ -61,9 +66,11 @@ app.use(
   })
 );
 
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 app.use(loggerMiddleware);
+app.use(metricsMiddleware);
 
 // rate limits
 const rlLogin = rateLimit({ windowMs: 15 * 60 * 1000, max: 20 });
@@ -100,8 +107,16 @@ app.use('/api/ai/fraud-guard', fraudGuardRoutes);
 app.use('/api/qr', rlQrBnpl, qrRoutes);
 app.use('/api/kids', kidsRoutes);
 
+app.get('/metrics', metricsHandler);
+
 app.get('/api/health', (_req, res) => {
-  res.json({ status: 'ok', service: config.app.name });
+  res.json({
+    status: 'ok',
+    service: config.app.name,
+    env: config.env,
+    uptimeSeconds: Math.round(process.uptime()),
+    timestamp: new Date().toISOString()
+  });
 });
 
 export default app;

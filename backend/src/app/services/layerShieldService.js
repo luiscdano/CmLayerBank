@@ -93,6 +93,10 @@ class LayerShieldService {
     return { deviceId: device.id, deviceName, trusted: true };
   }
 
+  async logEvent(userId, type, metadata = {}) {
+    return layerShieldRepository.logEvent(userId, type, metadata);
+  }
+
   extractSecurityProfile(settings) {
     const locks = settings?.dynamicLocks || {};
     const securityProfile = locks.securityProfile || {};

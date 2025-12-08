@@ -128,7 +128,7 @@ class AuthService {
 
   generateTokens(userId) {
     return {
-      accessToken: signToken({ sub: userId, type: 'access' }, '15m'),
+      accessToken: signToken({ sub: userId, type: 'access' }, '5m'),
       refreshToken: signToken({ sub: userId, type: 'refresh' }, '7d')
     };
   }
