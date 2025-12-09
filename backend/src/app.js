@@ -36,6 +36,9 @@ import aiAnomalyRoutes from './app/routes/aiAnomalyRoutes.js';
 import fraudGuardRoutes from './app/routes/fraudGuardRoutes.js';
 import qrRoutes from './app/routes/qrRoutes.js';
 import kidsRoutes from './app/routes/kidsRoutes.js';
+import marketplaceRoutes from './app/routes/marketplaceRoutes.js';
+import notificationRoutes from './app/routes/notificationRoutes.js';
+import dealsRoutes from './app/routes/dealsRoutes.js';
 import rateLimit from './app/middleware/rateLimit.js';
 import loggerMiddleware from './app/middleware/logger.js';
 import contactRoutes from './app/routes/contactRoutes.js';
@@ -43,8 +46,23 @@ import {
   metricsMiddleware,
   metricsHandler
 } from './infrastructure/metrics/metrics.js';
+import crypto from 'node:crypto';
+import sanitizeMiddleware from './app/middleware/sanitize.js';
+import db from './infrastructure/database/client.js';
+import { get as redisGet } from './infrastructure/redis/client.js';
 
 const app = express();
+
+// Request ID para trazabilidad
+app.use((req, res, next) => {
+  const rid =
+    req.get('x-request-id') ||
+    crypto.randomUUID?.() ||
+    `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  req.id = rid;
+  res.setHeader('X-Request-Id', rid);
+  next();
+});
 
 // CORS allowlist: use env CORS_ORIGINS (comma-separated) or fall back to known domains.
 const defaultOrigins = [
@@ -66,11 +84,34 @@ app.use(
   })
 );
 
-app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+    contentSecurityPolicy: process.env.NODE_ENV === 'production'
+      ? {
+          useDefaults: true,
+          directives: {
+            defaultSrc: ["'self'"],
+            imgSrc: ["'self'", 'data:', 'https://www.cmlayerbank.com'],
+            scriptSrc: ["'self'"],
+            styleSrc: ["'self'", "'unsafe-inline'"],
+            connectSrc: ["'self'", process.env.CORS_ORIGINS || 'https://cmlayerbank.com']
+          }
+        }
+      : false,
+    hsts: process.env.NODE_ENV === 'production'
+  })
+);
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 app.use(loggerMiddleware);
 app.use(metricsMiddleware);
+app.use(sanitizeMiddleware);
+
+if (process.env.RATE_LIMIT_GLOBAL === 'true') {
+  const rlGlobal = rateLimit({ windowMs: 60 * 1000, max: Number(process.env.RATE_LIMIT_MAX || 200) });
+  app.use(rlGlobal);
+}
 
 // rate limits
 const rlLogin = rateLimit({ windowMs: 15 * 60 * 1000, max: 20 });
@@ -106,17 +147,41 @@ app.use('/api/ai/anomalies', aiAnomalyRoutes);
 app.use('/api/ai/fraud-guard', fraudGuardRoutes);
 app.use('/api/qr', rlQrBnpl, qrRoutes);
 app.use('/api/kids', kidsRoutes);
+app.use('/api/marketplace', marketplaceRoutes);
+app.use('/api/notifications', notificationRoutes);
+app.use('/api/deals', dealsRoutes);
 
 app.get('/metrics', metricsHandler);
 
-app.get('/api/health', (_req, res) => {
-  res.json({
+app.get('/api/health', async (_req, res) => {
+  const result = {
     status: 'ok',
     service: config.app.name,
     env: config.env,
     uptimeSeconds: Math.round(process.uptime()),
-    timestamp: new Date().toISOString()
-  });
+    timestamp: new Date().toISOString(),
+    checks: {
+      db: 'pending',
+      redis: 'pending'
+    }
+  };
+  try {
+    await db.query('SELECT 1;');
+    result.checks.db = 'ok';
+  } catch (error) {
+    result.checks.db = 'error';
+    result.status = 'degraded';
+    result.dbError = error.message;
+  }
+  try {
+    await redisGet('health:ping');
+    result.checks.redis = 'ok';
+  } catch (error) {
+    result.checks.redis = 'error';
+    result.status = 'degraded';
+    result.redisError = error.message;
+  }
+  res.status(result.status === 'ok' ? 200 : 503).json(result);
 });
 
 export default app;
