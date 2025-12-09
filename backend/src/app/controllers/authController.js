@@ -11,7 +11,8 @@ export const register = async (req, res) => {
     if (!signupAllowed) {
       return res.status(403).json({ message: 'Registro deshabilitado' });
     }
-    const result = await authService.register(req.body);
+    const deviceId = req.get('x-device-id') || req.body.deviceId || 'web';
+    const result = await authService.register({ ...req.body, deviceId });
     return res.status(201).json(result);
   } catch (error) {
     return sendError(res, error);
@@ -20,7 +21,17 @@ export const register = async (req, res) => {
 
 export const login = async (req, res) => {
   try {
-    const result = await authService.login(req.body);
+    const deviceId = req.get('x-device-id') || req.body.deviceId || 'web';
+    const deviceFingerprint = req.get('x-device-fingerprint') || deviceId;
+    const userAgent = req.get('user-agent');
+    const ip = req.ip;
+    const result = await authService.login({
+      ...req.body,
+      deviceId,
+      deviceFingerprint,
+      userAgent,
+      ip
+    });
     return res.json(result);
   } catch (error) {
     return sendError(res, error);
@@ -29,7 +40,8 @@ export const login = async (req, res) => {
 
 export const refresh = async (req, res) => {
   try {
-    const result = await authService.refreshSession(req.body.refreshToken);
+    const deviceId = req.get('x-device-id') || req.body.deviceId || null;
+    const result = await authService.refreshSession(req.body.refreshToken, deviceId);
     return res.json(result);
   } catch (error) {
     return sendError(res, error);
@@ -38,4 +50,14 @@ export const refresh = async (req, res) => {
 
 export const me = (req, res) => {
   return res.json({ user: req.user });
+};
+
+export const logout = async (req, res) => {
+  try {
+    const refreshToken = req.body.refreshToken;
+    await authService.logout(refreshToken);
+    return res.status(204).send();
+  } catch (error) {
+    return sendError(res, error);
+  }
 };

@@ -1,6 +1,7 @@
 import db from '../../infrastructure/database/client.js';
 import autoSavingsService from '../../app/services/autoSavingsService.js';
 import { trackJob } from '../../infrastructure/metrics/metrics.js';
+import notificationRepository from '../../domain/repositories/notificationRepository.js';
 
 const findDueAutomations = async () => {
   const result = await db.query(
@@ -35,15 +36,31 @@ const runAutosave = async () => {
 };
 
 const bnplReminderSnapshot = async () => {
-  const result = await db.query(
+  const dueRes = await db.query(
     `
-    SELECT COUNT(*)::int AS total_due
-    FROM bnpl_installments
-    WHERE status IN ('pending', 'overdue')
-      AND due_date::date <= CURRENT_DATE + INTERVAL '1 day';
+    SELECT bo.user_id, bi.id AS installment_id, bi.due_date, bi.amount
+    FROM bnpl_installments bi
+    JOIN bnpl_orders bo ON bo.id = bi.order_id
+    WHERE bi.status IN ('pending', 'overdue')
+      AND bi.due_date::date <= CURRENT_DATE + INTERVAL '1 day'
+    LIMIT 100;
     `
   );
-  return { dueSoon: result.rows[0]?.total_due ?? 0 };
+  const rows = dueRes.rows || [];
+  for (const row of rows) {
+    await notificationRepository.create({
+      userId: row.user_id,
+      channel: 'in-app',
+      template: 'bnpl_due',
+      payload: {
+        installmentId: row.installment_id,
+        dueDate: row.due_date,
+        amount: row.amount
+      },
+      status: 'pending'
+    });
+  }
+  return { dueSoon: rows.length };
 };
 
 export const reminderProcessor = async (job) => {

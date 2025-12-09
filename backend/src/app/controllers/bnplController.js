@@ -26,3 +26,14 @@ export const createOrder = async (req, res) => {
     return res.status(error.status || 500).json({ message: error.message || 'Error creando BNPL' });
   }
 };
+
+export const payInstallment = async (req, res) => {
+  try {
+    const data = await bnplService.payInstallment(req.user.id, req.body);
+    return res.status(201).json(data);
+  } catch (error) {
+    return res
+      .status(error.status || 500)
+      .json({ message: error.message || 'Error pagando cuota BNPL' });
+  }
+};

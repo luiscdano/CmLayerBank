@@ -1,16 +1,17 @@
 import db from '../../infrastructure/database/client.js';
 
 class RefreshTokenRepository {
-  async store({ tokenHash, userId, expiresAt }) {
+  async store({ tokenHash, userId, expiresAt, deviceId }) {
     const query = `
-      INSERT INTO refresh_tokens (token_hash, user_id, expires_at)
-      VALUES ($1, $2, $3)
+      INSERT INTO refresh_tokens (token_hash, user_id, expires_at, device_id)
+      VALUES ($1, $2, $3, $4)
       ON CONFLICT (token_hash) DO UPDATE SET
         user_id = EXCLUDED.user_id,
         expires_at = EXCLUDED.expires_at,
+        device_id = EXCLUDED.device_id,
         created_at = NOW();
     `;
-    await db.query(query, [tokenHash, userId, expiresAt]);
+    await db.query(query, [tokenHash, userId, expiresAt, deviceId || null]);
   }
 
   async findByTokenHash(tokenHash) {

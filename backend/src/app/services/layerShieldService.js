@@ -2,7 +2,9 @@ import layerShieldRepository from '../../domain/repositories/layerShieldReposito
 import mfaCodeRepository from '../../domain/repositories/mfaCodeRepository.js';
 import deviceRepository from '../../domain/repositories/deviceRepository.js';
 import trustedDeviceRepository from '../../domain/repositories/trustedDeviceRepository.js';
+import transactionRepository from '../../domain/repositories/transactionRepository.js';
 import crypto from 'node:crypto';
+import redisClient from '../../infrastructure/redis/client.js';
 
 class LayerShieldService {
   async getSettings(userId) {
@@ -83,6 +85,8 @@ class LayerShieldService {
     }
     await mfaCodeRepository.consume(latest.id);
     await layerShieldRepository.logEvent(userId, 'mfa_verified', { codePreview: code.slice(0, 2) });
+    // Marca MFA reciente en Redis (5 minutos)
+    await redisClient.set(this.mfaRecentKey(userId), 'ok', 300);
     return { verified: true };
   }
 
@@ -95,6 +99,58 @@ class LayerShieldService {
 
   async logEvent(userId, type, metadata = {}) {
     return layerShieldRepository.logEvent(userId, type, metadata);
+  }
+
+  mfaRecentKey(userId) {
+    return `mfa:recent:${userId}`;
+  }
+
+  async ensureMfa(userId) {
+    const recent = await redisClient.get(this.mfaRecentKey(userId));
+    if (recent) return true;
+    const error = new Error('MFA requerido para esta operación');
+    error.status = 403;
+    throw error;
+  }
+
+  async enforceLimits(userId, amount, context = {}) {
+    if (!userId || !amount || amount <= 0) return;
+    const settings = await layerShieldRepository.getSettings(userId);
+    if (!settings) return;
+    const requireTrusted = process.env.ENFORCE_TRUSTED_DEVICES === 'true';
+    if (requireTrusted && context.deviceFingerprint) {
+      const trusted = await trustedDeviceRepository.findByFingerprint(userId, context.deviceFingerprint);
+      if (!trusted) {
+        const error = new Error('Dispositivo no confiable, realiza MFA');
+        error.status = 403;
+        throw error;
+      }
+    }
+    const profile = this.extractSecurityProfile(settings);
+    const perTx = profile.spendLimits?.perTransaction || 0;
+    const daily = profile.spendLimits?.daily || 0;
+
+    if (perTx && amount > perTx) {
+      const error = new Error('Límite por transacción excedido');
+      error.status = 403;
+      throw error;
+    }
+
+    if (daily) {
+      const spent = await transactionRepository.sumSpentLast24h(userId);
+      if (spent + amount > daily) {
+        const error = new Error('Límite diario excedido');
+        error.status = 403;
+        throw error;
+      }
+    }
+
+    await layerShieldRepository.logEvent(userId, 'limit_check', {
+      amount,
+      perTxLimit: perTx,
+      dailyLimit: daily,
+      context
+    });
   }
 
   extractSecurityProfile(settings) {

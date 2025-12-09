@@ -11,6 +11,26 @@ const SEGMENT_PRICING = {
   Alto: { min: 0.06, max: 0.07 }
 };
 
+const CACHE_TTL_MS = 5 * 60 * 1000;
+const simulationCache = new Map();
+
+const cacheKey = (userId, accountId, payload) =>
+  `${userId}:${accountId}:${JSON.stringify(payload || {})}`;
+
+const getCached = (key) => {
+  const entry = simulationCache.get(key);
+  if (!entry) return null;
+  if (Date.now() - entry.ts > CACHE_TTL_MS) {
+    simulationCache.delete(key);
+    return null;
+  }
+  return entry.value;
+};
+
+const setCached = (key, value) => {
+  simulationCache.set(key, { value, ts: Date.now() });
+};
+
 class InterestService {
   computeRate({ balance, hasRecurrentPayments, hasCardUsage, hasScheduledDeposits, segment }) {
     const range = SEGMENT_PRICING[segment] || SEGMENT_PRICING.Medio;
@@ -50,6 +70,10 @@ class InterestService {
       throw error;
     }
 
+    const key = cacheKey(userId, accountId, payload);
+    const cached = getCached(key);
+    if (cached) return cached;
+
     const automations = await savingsAutomationRepository.list(userId);
     const hasScheduledDeposits = automations.some((r) => r.accountId === accountId && r.status === 'active');
     const scoreData = await creditScoreService.getScore(userId);
@@ -80,6 +104,9 @@ class InterestService {
       },
       explanation: pricing.reasons
     };
+
+    setCached(key, result);
+    return result;
   }
 
   async apply(userId, accountId, payload = {}) {
@@ -103,10 +130,26 @@ class InterestService {
       factors: simulation.factors
     });
 
+    // invalidar cache para la cuenta tras aplicar
+    [...simulationCache.keys()]
+      .filter((k) => k.includes(`:${accountId}:`))
+      .forEach((k) => simulationCache.delete(k));
+
     return {
       ...simulation,
       ledger
     };
+  }
+
+  async history(userId, accountId, { limit = 20 } = {}) {
+    const account = await accountRepository.findByIdForUser(accountId, userId);
+    if (!account) {
+      const error = new Error('Cuenta no encontrada');
+      error.status = 404;
+      throw error;
+    }
+    const items = await aiInterestRepository.listByAccount(accountId, { limit });
+    return { accountId, items };
   }
 }
 

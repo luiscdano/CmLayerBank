@@ -15,6 +15,10 @@ const refreshSchema = z.object({
   refreshToken: z.string().min(10, 'Refresh token inválido')
 });
 
+const logoutSchema = z.object({
+  refreshToken: z.string().min(10, 'Refresh token inválido')
+});
+
 const validate = (schema) => (req, res, next) => {
   const result = schema.safeParse(req.body);
 
@@ -30,3 +34,4 @@ const validate = (schema) => (req, res, next) => {
 export const validateRegister = validate(registerSchema);
 export const validateLogin = validate(loginSchema);
 export const validateRefresh = validate(refreshSchema);
+export const validateLogout = validate(logoutSchema);

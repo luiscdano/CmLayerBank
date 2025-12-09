@@ -6,7 +6,13 @@ const createSchema = z.object({
   installments: z.enum(['3', '4']).transform((v) => Number(v)).optional(),
   description: z.string().max(255).optional(),
   qrData: z.string().optional(),
-  merchantName: z.string().optional()
+  merchantName: z.string().optional(),
+  retries: z.coerce.number().int().min(0).optional()
+});
+
+const paymentSchema = z.object({
+  installmentId: z.string().uuid(),
+  amount: z.coerce.number().positive('Monto debe ser mayor a 0').optional()
 });
 
 const validate = (schema) => (req, res, next) => {
@@ -19,3 +25,4 @@ const validate = (schema) => (req, res, next) => {
 };
 
 export const validateBnplCreate = validate(createSchema);
+export const validateBnplPayment = validate(paymentSchema);

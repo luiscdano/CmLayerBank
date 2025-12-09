@@ -1,5 +1,6 @@
 import guardianRepository from '../../domain/repositories/guardianRepository.js';
 import childAccountRepository from '../../domain/repositories/childAccountRepository.js';
+import childGoalRepository from '../../domain/repositories/childGoalRepository.js';
 
 class KidsService {
   async ensureGuardian(userId, payload) {
@@ -25,7 +26,12 @@ class KidsService {
     const guardian = await guardianRepository.findByUser(userId);
     if (!guardian) return { guardian: null, accounts: [] };
     const accounts = await childAccountRepository.listByGuardian(guardian.id);
-    return { guardian, accounts };
+    const enriched = accounts.map((a) => ({
+      ...a,
+      badges: this.computeBadges(a),
+      insights: this.computeInsights(a)
+    }));
+    return { guardian, accounts: enriched };
   }
 
   async updateRules(userId, childId, rules) {
@@ -90,6 +96,68 @@ class KidsService {
     }
     const updated = await childAccountRepository.adjustBalance(childId, -amount);
     return { account: updated, movement: { amount, category, description: movement.description } };
+  }
+
+  computeBadges(account) {
+    const badges = [];
+    if ((account.balance || 0) >= 500) badges.push('Saver 500+');
+    if ((account.spendingRules?.blockedCategories || []).length === 0) badges.push('Libre');
+    if ((account.spendingRules?.maxAmount || 0) <= 200) badges.push('Controlado');
+    return badges;
+  }
+
+  computeInsights(account) {
+    const insights = [];
+    if ((account.balance || 0) < 100) {
+      insights.push('Saldo bajo, considera un aporte del tutor');
+    } else if ((account.balance || 0) > 1000) {
+      insights.push('Buen saldo, define una meta con reward');
+    }
+    if ((account.spendingRules?.blockedCategories || []).length > 2) {
+      insights.push('Categorías bloqueadas protegen al menor');
+    }
+    return insights;
+  }
+
+  async createChildGoal(userId, childId, payload) {
+    const guardian = await guardianRepository.findByUser(userId);
+    if (!guardian) {
+      const error = new Error('Tutor no encontrado');
+      error.status = 404;
+      throw error;
+    }
+    const accounts = await childAccountRepository.listByGuardian(guardian.id);
+    const account = accounts.find((a) => a.id === childId);
+    if (!account) {
+      const error = new Error('Cuenta Kids no encontrada');
+      error.status = 404;
+      throw error;
+    }
+    const goal = await childGoalRepository.create({
+      childAccountId: childId,
+      title: payload.title,
+      targetAmount: payload.targetAmount,
+      reward: payload.reward
+    });
+    return goal;
+  }
+
+  async listChildGoals(userId, childId) {
+    const guardian = await guardianRepository.findByUser(userId);
+    if (!guardian) {
+      const error = new Error('Tutor no encontrado');
+      error.status = 404;
+      throw error;
+    }
+    const accounts = await childAccountRepository.listByGuardian(guardian.id);
+    const account = accounts.find((a) => a.id === childId);
+    if (!account) {
+      const error = new Error('Cuenta Kids no encontrada');
+      error.status = 404;
+      throw error;
+    }
+    const goals = await childGoalRepository.list(childId);
+    return goals;
   }
 }
 

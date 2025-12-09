@@ -71,6 +71,55 @@ const bnplOrderRepository = {
       ...o,
       installments: grouped.filter((i) => i.orderId === o.id)
     }));
+  },
+
+  async findInstallmentWithOrder(installmentId) {
+    const instRes = await db.query(
+      `SELECT * FROM bnpl_installments WHERE id = $1 LIMIT 1;`,
+      [installmentId]
+    );
+    if (!instRes.rowCount) return null;
+    const installment = mapInstallment(instRes.rows[0]);
+    const orderRes = await db.query(
+      `SELECT * FROM bnpl_orders WHERE id = $1 LIMIT 1;`,
+      [installment.orderId]
+    );
+    if (!orderRes.rowCount) return null;
+    return {
+      order: mapOrder(orderRes.rows[0]),
+      installment
+    };
+  },
+
+  async markInstallmentPaid(installmentId) {
+    const res = await db.query(
+      `
+      UPDATE bnpl_installments
+      SET status = 'paid', paid_at = NOW()
+      WHERE id = $1
+      RETURNING *;
+    `,
+      [installmentId]
+    );
+    if (!res.rowCount) return null;
+    return mapInstallment(res.rows[0]);
+  },
+
+  async updateOrderStatus(orderId, status) {
+    const res = await db.query(
+      `UPDATE bnpl_orders SET status = $2 WHERE id = $1 RETURNING *;`,
+      [orderId, status]
+    );
+    if (!res.rowCount) return null;
+    return mapOrder(res.rows[0]);
+  },
+
+  async listInstallments(orderId) {
+    const res = await db.query(
+      `SELECT * FROM bnpl_installments WHERE order_id = $1 ORDER BY number;`,
+      [orderId]
+    );
+    return res.rows.map(mapInstallment);
   }
 };
 

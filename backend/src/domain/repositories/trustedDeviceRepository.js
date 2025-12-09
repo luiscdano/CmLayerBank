@@ -9,6 +9,21 @@ const trustedDeviceRepository = {
       [id, userId, deviceId]
     );
     return res.rows[0];
+  },
+
+  async findByFingerprint(userId, fingerprint) {
+    const res = await db.query(
+      `
+      SELECT td.*
+      FROM trusted_devices td
+      JOIN devices d ON td.device_id = d.id
+      WHERE td.user_id = $1 AND d.device_fingerprint = $2
+      LIMIT 1;
+    `,
+      [userId, fingerprint]
+    );
+    if (!res.rowCount) return null;
+    return res.rows[0];
   }
 };
 

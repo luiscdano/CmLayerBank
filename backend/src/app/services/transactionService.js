@@ -3,9 +3,12 @@ import { getClient } from '../../infrastructure/database/client.js';
 import accountRepository from '../../domain/repositories/accountRepository.js';
 import subaccountRepository from '../../domain/repositories/subaccountRepository.js';
 import transactionRepository from '../../domain/repositories/transactionRepository.js';
+import layerShieldService from './layerShieldService.js';
+import { categorizeTransaction } from './categorizationService.js';
 
 const POSITIVE_TYPES = new Set(['deposit', 'transfer_in']);
 const NEGATIVE_TYPES = new Set(['withdraw', 'transfer_out']);
+const MFA_THRESHOLD = Number(process.env.MFA_SPEND_THRESHOLD || 100000);
 
 class TransactionService {
   async deposit(userId, payload) {
@@ -35,6 +38,16 @@ class TransactionService {
     try {
       await client.query('BEGIN');
 
+      await layerShieldService.enforceLimits(userId, value, {
+        type: 'transfer',
+        fromAccountId,
+        toAccountId
+      });
+
+      if (value >= MFA_THRESHOLD) {
+        await layerShieldService.ensureMfa(userId);
+      }
+
       const source = await this.ensureAccountOwnership(userId, fromAccountId, client);
       const destination = await this.ensureAccountOwnership(userId, toAccountId, client);
 
@@ -52,6 +65,17 @@ class TransactionService {
         throw error;
       }
 
+      const outMeta = {
+        operation: 'transfer',
+        direction: 'out',
+        toAccountId: destination.id
+      };
+      const outCategorized = categorizeTransaction({
+        description,
+        metadata: outMeta,
+        merchantName: null
+      });
+
       await transactionRepository.create(
         {
           accountId: source.id,
@@ -60,14 +84,21 @@ class TransactionService {
           description,
           balanceAfter: debited.balance,
           reference: `TRF-${crypto.randomUUID()}`,
-          metadata: {
-            operation: 'transfer',
-            direction: 'out',
-            toAccountId: destination.id
-          }
+          metadata: { ...outMeta, category: outCategorized.category }
         },
         client
       );
+
+      const inMeta = {
+        operation: 'transfer',
+        direction: 'in',
+        fromAccountId: source.id
+      };
+      const inCategorized = categorizeTransaction({
+        description,
+        metadata: inMeta,
+        merchantName: null
+      });
 
       await transactionRepository.create(
         {
@@ -77,11 +108,7 @@ class TransactionService {
           description,
           balanceAfter: credited.balance,
           reference: `TRF-${crypto.randomUUID()}`,
-          metadata: {
-            operation: 'transfer',
-            direction: 'in',
-            fromAccountId: source.id
-          }
+          metadata: { ...inMeta, category: inCategorized.category }
         },
         client
       );
@@ -213,6 +240,14 @@ class TransactionService {
       throw error;
     }
 
+    if (type === 'withdraw') {
+      await layerShieldService.enforceLimits(userId, value, {
+        type,
+        accountId,
+        subaccountId
+      });
+    }
+
     const delta = type === 'deposit' ? value : -value;
     const client = await getClient();
 
@@ -252,6 +287,16 @@ class TransactionService {
       }
 
       const referencePrefix = type === 'deposit' ? 'DEP' : 'WDR';
+      const baseMeta = {
+        operation: type,
+        subaccountId: subaccount?.id || null,
+        ...payload.metadata
+      };
+      const cat = categorizeTransaction({
+        description,
+        metadata: baseMeta,
+        merchantName: payload.merchantName || baseMeta.merchant
+      });
       const transaction = await transactionRepository.create(
         {
           accountId: account.id,
@@ -261,10 +306,7 @@ class TransactionService {
           description,
           balanceAfter: updatedAccount.balance,
           reference: `${referencePrefix}-${crypto.randomUUID()}`,
-          metadata: {
-            operation: type,
-            subaccountId: subaccount?.id || null
-          }
+          metadata: { ...baseMeta, category: cat.category, merchant: cat.merchant }
         },
         client
       );

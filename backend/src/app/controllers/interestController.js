@@ -22,3 +22,14 @@ export const applyInterest = async (req, res) => {
     return sendError(res, error);
   }
 };
+
+export const historyInterest = async (req, res) => {
+  try {
+    const result = await interestService.history(req.user.id, req.params.accountId, {
+      limit: Number(req.query.limit) || 20
+    });
+    return res.json(result);
+  } catch (error) {
+    return sendError(res, error);
+  }
+};

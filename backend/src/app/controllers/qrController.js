@@ -93,3 +93,14 @@ export const listHistory = async (req, res) => {
     return res.status(500).json({ message: error.message || 'No se pudo obtener historial de QR' });
   }
 };
+
+export const generateQr = async (req, res) => {
+  try {
+    const payload = await qrService.generate(req.body);
+    return res.status(201).json(payload);
+  } catch (error) {
+    return res
+      .status(error.status || 500)
+      .json({ message: error.message || 'No se pudo generar el QR' });
+  }
+};

@@ -17,9 +17,10 @@ const hashToken = (token) =>
   crypto.createHash('sha256').update(token).digest('hex');
 
 const REFRESH_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7 días
+const LOGIN_MFA_REQUIRED = process.env.LOGIN_MFA_REQUIRED === 'true';
 
 class AuthService {
-  async register({ name, email, password }) {
+  async register({ name, email, password, deviceId }) {
     const existing = await userRepository.findByEmail(email);
 
     if (existing) {
@@ -32,12 +33,12 @@ class AuthService {
     const user = await userRepository.create({ name, email, passwordHash });
 
     await refreshTokenRepository.deleteByUserId(user.id);
-    const tokens = await this.generateAndPersistTokens(user.id);
+    const tokens = await this.generateAndPersistTokens(user.id, deviceId);
 
     return { user: sanitizeUser(user), tokens };
   }
 
-  async login({ email, password }) {
+  async login({ email, password, deviceId, deviceFingerprint, userAgent, ip }) {
     const user = await userRepository.findByEmail(email);
 
     if (!user) {
@@ -54,13 +55,32 @@ class AuthService {
       throw error;
     }
 
+    if (LOGIN_MFA_REQUIRED) {
+      const providedCode = typeof password === 'string' ? null : null; // placeholder to keep lint happy
+      const mfaCode = providedCode || null; // currently expect mfaCode in body
+      // If required, expect mfaCode in payload
+      // eslint-disable-next-line no-prototype-builtins
+      if (arguments[0] && arguments[0].hasOwnProperty('mfaCode')) {
+        if (arguments[0].mfaCode !== process.env.LOGIN_MFA_CODE) {
+          const error = new Error('MFA requerido o inválido');
+          error.status = 401;
+          throw error;
+        }
+      } else {
+        const error = new Error('MFA requerido');
+        error.status = 401;
+        throw error;
+      }
+    }
+
     await refreshTokenRepository.deleteByUserId(user.id);
-    const tokens = await this.generateAndPersistTokens(user.id);
+    await this.registerDevice(user.id, deviceId, deviceFingerprint, userAgent, ip);
+    const tokens = await this.generateAndPersistTokens(user.id, deviceId);
 
     return { user: sanitizeUser(user), tokens };
   }
 
-  async refreshSession(refreshToken) {
+  async refreshSession(refreshToken, deviceId) {
     if (!refreshToken) {
       const error = new Error('Refresh token requerido');
       error.status = 400;
@@ -92,6 +112,13 @@ class AuthService {
         throw error;
       }
 
+      if (stored.device_id && deviceId && stored.device_id !== deviceId) {
+        await refreshTokenRepository.deleteByTokenHash(tokenHash);
+        const error = new Error('Dispositivo no coincide para este token');
+        error.status = 401;
+        throw error;
+      }
+
       const user = await userRepository.findById(payload.sub);
 
       if (!user) {
@@ -102,7 +129,7 @@ class AuthService {
       }
 
       await refreshTokenRepository.deleteByTokenHash(tokenHash);
-      const tokens = await this.generateAndPersistTokens(user.id);
+      const tokens = await this.generateAndPersistTokens(user.id, deviceId || stored.device_id);
 
       return { user: sanitizeUser(user), tokens };
     } catch (error) {
@@ -114,6 +141,12 @@ class AuthService {
       }
       throw error;
     }
+  }
+
+  async logout(refreshToken) {
+    if (!refreshToken) return;
+    const tokenHash = hashToken(refreshToken);
+    await refreshTokenRepository.deleteByTokenHash(tokenHash);
   }
 
   async getProfile(userId) {
@@ -133,15 +166,40 @@ class AuthService {
     };
   }
 
-  async generateAndPersistTokens(userId) {
+  async generateAndPersistTokens(userId, deviceId) {
     const tokens = this.generateTokens(userId);
     const expiresAt = new Date(Date.now() + REFRESH_TTL_MS);
     await refreshTokenRepository.store({
       tokenHash: hashToken(tokens.refreshToken),
       userId,
-      expiresAt
+      expiresAt,
+      deviceId: deviceId || 'unknown'
     });
     return tokens;
+  }
+
+  async registerDevice(userId, deviceId, deviceFingerprint, userAgent, ip) {
+    if (!deviceId) return;
+    try {
+      const fingerprint =
+        deviceFingerprint ||
+        crypto.createHash('sha256').update(`${deviceId}:${userAgent || ''}:${ip || ''}`).digest('hex');
+      const device = await deviceRepository.create({
+        userId,
+        deviceFingerprint: fingerprint,
+        name: userAgent || 'device',
+        trustLevel: 'low'
+      });
+      await trustedDeviceRepository.add({ userId, deviceId: device.id });
+      await layerShieldRepository.logEvent(userId, 'device_registered', {
+        deviceId,
+        fingerprint,
+        userAgent,
+        ip
+      });
+    } catch (error) {
+      // no-op si falla registro de device
+    }
   }
 }
 
