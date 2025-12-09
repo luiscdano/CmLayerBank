@@ -12,6 +12,8 @@ import { LandingPage } from './pages/landing.js';
 import { MarketplacePage } from './pages/marketplace.js';
 import { DealsPage } from './pages/deals.js';
 import { NotificationsPage } from './pages/notifications.js';
+import { AccountsPage } from './pages/accounts.js';
+import { TransactionsPage } from './pages/transactions.js';
 import { palette } from './ui/theme.js';
 import { api, authApi, scoreApi, aiRateApi, loadSession, setTokens } from './api/client.js';
 import { protectCardApi } from './api/cards.js';
@@ -58,6 +60,8 @@ const ROUTES = {
   'kids-missions': KidsMissionsPage,
   'kids-tutor': TutorKidsPage,
   cards: CardsPage,
+  accounts: AccountsPage,
+  transactions: TransactionsPage,
   marketplace: MarketplacePage,
   deals: DealsPage,
   notifications: NotificationsPage

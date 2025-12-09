@@ -26,11 +26,16 @@ class KidsService {
     const guardian = await guardianRepository.findByUser(userId);
     if (!guardian) return { guardian: null, accounts: [] };
     const accounts = await childAccountRepository.listByGuardian(guardian.id);
-    const enriched = accounts.map((a) => ({
-      ...a,
-      badges: this.computeBadges(a),
-      insights: this.computeInsights(a)
-    }));
+    const enriched = [];
+    for (const a of accounts) {
+      const goals = await childGoalRepository.list(a.id);
+      enriched.push({
+        ...a,
+        badges: this.computeBadges(a, goals),
+        insights: this.computeInsights(a),
+        goals
+      });
+    }
     return { guardian, accounts: enriched };
   }
 
@@ -98,11 +103,17 @@ class KidsService {
     return { account: updated, movement: { amount, category, description: movement.description } };
   }
 
-  computeBadges(account) {
+  computeBadges(account, goals = []) {
     const badges = [];
     if ((account.balance || 0) >= 500) badges.push('Saver 500+');
     if ((account.spendingRules?.blockedCategories || []).length === 0) badges.push('Libre');
     if ((account.spendingRules?.maxAmount || 0) <= 200) badges.push('Controlado');
+    if (goals.some((g) => Number(g.progress || 0) >= Number(g.targetAmount || 0) * 0.5)) {
+      badges.push('Goal 50%');
+    }
+    if (goals.some((g) => g.status === 'completed')) {
+      badges.push('Goal Finisher');
+    }
     return badges;
   }
 

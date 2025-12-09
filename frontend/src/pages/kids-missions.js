@@ -14,6 +14,16 @@ export const KidsMissionsPage = (state = {}) => {
             <p class="muted">Misión: mantener gasto < RD$${(a.spendingRules?.maxAmount || 0).toFixed(
               0
             )} · ${(a.insights || []).join(' · ') || 'Sin alertas'}</p>
+            <ul class="bullets">
+              ${(a.goals || [])
+                .map(
+                  (g) =>
+                    `<li>${g.title} · meta RD$ ${Number(g.targetAmount || 0).toFixed(0)} · progreso ${
+                      g.progress || 0
+                    } · ${g.status}</li>`
+                )
+                .join('') || '<li>Sin metas</li>'}
+            </ul>
           </div>
         `
                 )

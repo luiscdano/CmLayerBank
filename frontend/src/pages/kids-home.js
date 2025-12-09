@@ -23,6 +23,18 @@ export const KidsHomePage = (state = {}) => {
             <ul class="bullets">
               ${(a.insights || []).map((msg) => `<li>${msg}</li>`).join('')}
             </ul>
+            <div class="muted">Metas:
+              <ul class="bullets">
+                ${(a.goals || [])
+                  .map(
+                    (g) =>
+                      `<li>${g.title} · RD$ ${Number(g.targetAmount || 0).toFixed(0)} · progreso ${
+                        g.progress || 0
+                      } · ${g.status}</li>`
+                  )
+                  .join('') || '<li>Sin metas</li>'}
+              </ul>
+            </div>
           </div>
         `
                 )
