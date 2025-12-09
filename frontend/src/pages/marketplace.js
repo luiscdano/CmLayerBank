@@ -16,6 +16,7 @@ export const MarketplacePage = (state = {}) => {
               <p class="goal-amount">${p.currency} ${Number(p.price).toFixed(2)}</p>
             </div>
             <p class="muted">Merchant: ${p.merchantId || 'N/A'} · Estado: ${p.status}</p>
+            <button class="chip primary" data-action="select-product" data-product-id="${p.id}">Usar en BNPL</button>
           </div>
         `
                 )
@@ -34,4 +35,3 @@ export const MarketplacePage = (state = {}) => {
     </section>
   `;
 };
-

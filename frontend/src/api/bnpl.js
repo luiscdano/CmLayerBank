@@ -3,7 +3,7 @@ import { api } from './client.js';
 export const bnplApi = {
   listMerchants: () => api('/api/bnpl/merchants'),
   listOrders: () => api('/api/bnpl/orders'),
-  createOrder: ({ merchantId, amount, installments, description, qrData }) =>
+  createOrder: ({ merchantId, amount, installments, description, qrData, productId, merchantName }) =>
     api('/api/bnpl/orders', {
       method: 'POST',
       body: JSON.stringify({
@@ -11,7 +11,9 @@ export const bnplApi = {
         amount,
         installments,
         description,
-        qrData
+        qrData,
+        productId,
+        merchantName
       })
     }),
   payInstallment: ({ installmentId, amount }) =>

@@ -33,7 +33,8 @@ export const QrPage = (state = {}) => {
           </div>
           <button class="btn ghost" type="button" id="btn-qr-camera">Escanear con cámara</button>
           <video id="qr-video" class="hidden" playsinline></video>
-          <p class="muted">Ingresa payload QR o usa la cámara (si el navegador soporta BarcodeDetector).</p>
+          <div id="qr-fallback"></div>
+          <p class="muted">Ingresa payload QR o usa la cámara (BarcodeDetector o fallback html5-qrcode).</p>
         </div>
         <form class="form" id="qr-scan-form">
           <label>Payload QR (JSON)

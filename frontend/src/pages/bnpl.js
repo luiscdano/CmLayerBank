@@ -87,14 +87,27 @@ export const BnplPage = (state = {}) => {
   const merchants = state.merchants || [];
   const aiRate = state.aiRate;
   const ghost = state.ghostMode;
+  const products = state.marketplace || [];
   const merchantOptions = merchants
     .map((m) => `<option value="${m.id}">${m.name} · ${m.category}</option>`)
     .join('');
+  const productOptions = [
+    '<option value="">Selecciona producto</option>',
+    ...products.map(
+      (p) =>
+        `<option value="${p.id}" data-merchant="${p.merchantId || ''}" data-price="${p.price}" data-currency="${
+          p.currency
+        }" data-name="${p.name}">${p.name} · ${p.currency} ${Number(p.price).toFixed(2)}</option>`
+    )
+  ].join('');
   return `
     <section class="grid two">
       <div class="card">
         <p class="tag">Pay in 3 / Pay in 4</p>
         <form class="form grid two" id="bnpl-form">
+          <label>Producto
+            <select name="productId" id="bnpl-product-select">${productOptions}</select>
+          </label>
           <label>Comercio
             <select name="merchantId">${merchantOptions}</select>
           </label>

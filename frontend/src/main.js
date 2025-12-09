@@ -446,10 +446,16 @@ const handleMfaError = async (error) => {
 };
 
 let qrCameraStream = null;
+let html5QrInstance = null;
 const stopQrCamera = () => {
   if (qrCameraStream) {
     qrCameraStream.getTracks().forEach((t) => t.stop());
     qrCameraStream = null;
+  }
+  if (html5QrInstance) {
+    html5QrInstance.stop().catch(() => {});
+    html5QrInstance.clear().catch(() => {});
+    html5QrInstance = null;
   }
   const video = document.getElementById('qr-video');
   if (video) {
@@ -462,7 +468,47 @@ const stopQrCamera = () => {
 const startQrCamera = async () => {
   try {
     if (!('BarcodeDetector' in window)) {
-      showToast('BarcodeDetector no disponible en este navegador', 'error');
+      // Fallback html5-qrcode
+      const container = document.getElementById('qr-fallback');
+      if (!container) {
+        showToast('No hay contenedor para cámara', 'error');
+        return;
+      }
+      if (!window.__html5QrLoading) {
+        window.__html5QrLoading = new Promise((resolve, reject) => {
+          const script = document.createElement('script');
+          script.src = 'https://unpkg.com/html5-qrcode';
+          script.async = true;
+          script.onload = () => resolve(true);
+          script.onerror = reject;
+          document.head.appendChild(script);
+        });
+      }
+      await window.__html5QrLoading;
+      const Html5Qrcode = window.Html5Qrcode;
+      if (!Html5Qrcode) {
+        showToast('html5-qrcode no disponible', 'error');
+        return;
+      }
+      const id = 'qr-html5-camera';
+      let target = document.getElementById(id);
+      if (!target) {
+        target = document.createElement('div');
+        target.id = id;
+        container.appendChild(target);
+      }
+      html5QrInstance = new Html5Qrcode(id);
+      await html5QrInstance.start(
+        { facingMode: 'environment' },
+        { fps: 10, qrbox: 250 },
+        (decodedText) => {
+          const input = document.querySelector('#qr-scan-form input[name=\"qrData\"]');
+          if (input) input.value = decodedText;
+          showToast('QR capturado (fallback cámara)', 'success');
+          stopQrCamera();
+        },
+        () => {}
+      );
       return;
     }
     const video = document.getElementById('qr-video');
@@ -481,7 +527,7 @@ const startQrCamera = async () => {
         const codes = await detector.detect(video);
         if (codes.length) {
           const raw = codes[0].rawValue;
-          const input = document.querySelector('#qr-scan-form input[name="qrData"]');
+          const input = document.querySelector('#qr-scan-form input[name=\"qrData\"]');
           if (input) input.value = raw;
           showToast('QR capturado desde cámara', 'success');
           stopQrCamera();
@@ -590,6 +636,28 @@ document.addEventListener('click', async (e) => {
       render();
     } catch (error) {
       if (!(await handleMfaError(error))) showToast(error.message || 'No se pudo pagar la cuota', 'error');
+    }
+  }
+
+  if (action === 'select-product') {
+    const productId = e.target.dataset.productId;
+    const select = document.getElementById('bnpl-product-select');
+    if (select && productId) {
+      select.value = productId;
+      const option = select.querySelector(`option[value="${productId}"]`);
+      if (option) {
+        const price = option.dataset.price;
+        const currency = option.dataset.currency;
+        const name = option.dataset.name;
+        const merchant = option.dataset.merchant;
+        const amountInput = document.querySelector('#bnpl-form input[name="amount"]');
+        const descInput = document.querySelector('#bnpl-form input[name="description"]');
+        const merchantSelect = document.querySelector('#bnpl-form select[name="merchantId"]');
+        if (amountInput && price) amountInput.value = price;
+        if (descInput && name) descInput.value = `Compra ${name}`;
+        if (merchantSelect && merchant) merchantSelect.value = merchant;
+      }
+      showToast('Producto seleccionado, revisa BNPL', 'info');
     }
   }
 });
