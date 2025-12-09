@@ -148,10 +148,16 @@ class BnplService {
     const schedule = this.splitSchedule(amount, installments);
     const installmentsRows = await bnplOrderRepository.createInstallments(order.id, schedule);
 
+    await layerShieldService.enforceLimits(userId, amount, {
+      type: 'bnpl_create',
+      merchantId: merchant?.id || merchantId || null,
+      deviceFingerprint: payload.deviceFingerprint
+    });
+
     return { ...order, merchant, installments: installmentsRows };
   }
 
-  async payInstallment(userId, { installmentId, amount }) {
+  async payInstallment(userId, { installmentId, amount, deviceFingerprint }) {
     const found = await bnplOrderRepository.findInstallmentWithOrder(installmentId);
     if (!found) {
       const error = new Error('Cuota BNPL no encontrada');
@@ -189,7 +195,8 @@ class BnplService {
     await layerShieldService.enforceLimits(userId, payAmount, {
       type: 'bnpl_payment',
       orderId: order.id,
-      installmentId
+      installmentId,
+      deviceFingerprint
     });
 
     const paidInst = await bnplOrderRepository.markInstallmentPaid(installmentId);

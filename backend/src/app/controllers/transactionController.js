@@ -17,20 +17,29 @@ export const listTransactions = (req, res) =>
 
 export const deposit = (req, res) =>
   handle(res, async () => {
-    const result = await transactionService.deposit(req.user.id, req.body);
+    const result = await transactionService.deposit(req.user.id, {
+      ...req.body,
+      deviceFingerprint: req.deviceFingerprint
+    });
     return { status: 201, data: result };
   });
 
 export const withdraw = (req, res) =>
   handle(res, async () => {
-    const result = await transactionService.withdraw(req.user.id, req.body);
+    const result = await transactionService.withdraw(req.user.id, {
+      ...req.body,
+      deviceFingerprint: req.deviceFingerprint
+    });
     return { status: 201, data: result };
   });
 
 export const transfer = (req, res) =>
   handle(res, async () => {
     const payload = req.validated ?? req.body;
-    const result = await transactionService.transfer(req.user.id, payload);
+    const result = await transactionService.transfer(req.user.id, {
+      ...payload,
+      deviceFingerprint: req.deviceFingerprint
+    });
     return { status: 201, data: result };
   });
 

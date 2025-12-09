@@ -22,4 +22,11 @@ export const disburseMicroloan = (req, res) =>
 export const listMicroloans = (req, res) => handle(res, () => microloanService.listLoans(req.user.id));
 
 export const repayMicroloan = (req, res) =>
-  handle(res, () => microloanService.repayInstallment(req.user.id, req.params.paymentId, req.body.accountId));
+  handle(res, () =>
+    microloanService.repayInstallment(
+      req.user.id,
+      req.params.paymentId,
+      req.body.accountId,
+      req.deviceFingerprint
+    )
+  );

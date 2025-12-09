@@ -20,7 +20,10 @@ export const listOrders = async (req, res) => {
 
 export const createOrder = async (req, res) => {
   try {
-    const order = await bnplService.createOrder(req.user.id, req.body);
+    const order = await bnplService.createOrder(req.user.id, {
+      ...req.body,
+      deviceFingerprint: req.deviceFingerprint
+    });
     return res.status(201).json(order);
   } catch (error) {
     return res.status(error.status || 500).json({ message: error.message || 'Error creando BNPL' });
@@ -29,7 +32,10 @@ export const createOrder = async (req, res) => {
 
 export const payInstallment = async (req, res) => {
   try {
-    const data = await bnplService.payInstallment(req.user.id, req.body);
+    const data = await bnplService.payInstallment(req.user.id, {
+      ...req.body,
+      deviceFingerprint: req.deviceFingerprint
+    });
     return res.status(201).json(data);
   } catch (error) {
     return res

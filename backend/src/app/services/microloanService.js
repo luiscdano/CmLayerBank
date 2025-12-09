@@ -65,7 +65,7 @@ class MicroloanService {
     return updated;
   }
 
-  async repayInstallment(userId, paymentId, accountId) {
+  async repayInstallment(userId, paymentId, accountId, deviceFingerprint) {
     const payment = await microloanRepository.findPaymentById(paymentId);
     if (!payment) {
       const error = new Error('Cuota no encontrada');
@@ -82,7 +82,8 @@ class MicroloanService {
     const ledger = await transactionService.withdraw(userId, {
       accountId,
       amount: payment.amount,
-      description: `Pago microcrédito ${loan.id}`
+      description: `Pago microcrédito ${loan.id}`,
+      deviceFingerprint
     });
 
     const updatedPayment = await microloanRepository.markPayment(payment.id, {

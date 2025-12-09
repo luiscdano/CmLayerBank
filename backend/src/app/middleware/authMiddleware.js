@@ -5,6 +5,8 @@ import authService from '../services/authService.js';
 export const authenticate = async (req, res, next) => {
   const header = req.headers.authorization || '';
   const token = header.startsWith('Bearer ') ? header.substring(7) : null;
+  req.deviceId = req.get('x-device-id') || null;
+  req.deviceFingerprint = req.get('x-device-fingerprint') || null;
 
   if (!token) {
     return res.status(401).json({ message: 'Token requerido' });

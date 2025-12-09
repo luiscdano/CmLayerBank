@@ -145,7 +145,17 @@ export const authApi = {
     const access = await attemptRefresh();
     return access;
   },
-  logout: () => {
+  logout: async () => {
+    if (refreshToken) {
+      try {
+        await api('/api/auth/logout', {
+          method: 'POST',
+          body: JSON.stringify({ refreshToken, deviceId: loadDeviceId() })
+        });
+      } catch {
+        /* ignore */
+      }
+    }
     setTokens(null, null);
     setUser(null);
   },

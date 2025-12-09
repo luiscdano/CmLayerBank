@@ -55,7 +55,8 @@ export const me = (req, res) => {
 export const logout = async (req, res) => {
   try {
     const refreshToken = req.body.refreshToken;
-    await authService.logout(refreshToken);
+    const deviceId = req.get('x-device-id') || req.body.deviceId || null;
+    await authService.logout(refreshToken, req.user?.id, deviceId);
     return res.status(204).send();
   } catch (error) {
     return sendError(res, error);

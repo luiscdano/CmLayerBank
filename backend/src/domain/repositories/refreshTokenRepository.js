@@ -32,6 +32,16 @@ class RefreshTokenRepository {
   async deleteByUserId(userId) {
     await db.query('DELETE FROM refresh_tokens WHERE user_id = $1;', [userId]);
   }
+
+  async deleteByUserAndDevice(userId, deviceId) {
+    if (!deviceId) {
+      return this.deleteByUserId(userId);
+    }
+    await db.query('DELETE FROM refresh_tokens WHERE user_id = $1 AND device_id = $2;', [
+      userId,
+      deviceId
+    ]);
+  }
 }
 
 const refreshTokenRepository = new RefreshTokenRepository();

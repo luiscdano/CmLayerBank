@@ -19,7 +19,7 @@ class TransactionService {
     return this.applyMovement(userId, { ...payload, type: 'withdraw' });
   }
 
-  async transfer(userId, { fromAccountId, toAccountId, amount, description }) {
+  async transfer(userId, { fromAccountId, toAccountId, amount, description, deviceFingerprint }) {
     if (fromAccountId === toAccountId) {
       const error = new Error('No se puede transferir entre la misma cuenta');
       error.status = 400;
@@ -41,7 +41,8 @@ class TransactionService {
       await layerShieldService.enforceLimits(userId, value, {
         type: 'transfer',
         fromAccountId,
-        toAccountId
+        toAccountId,
+        deviceFingerprint
       });
 
       if (value >= MFA_THRESHOLD) {
@@ -232,7 +233,7 @@ class TransactionService {
   }
 
   async applyMovement(userId, payload) {
-    const { accountId, type, amount, description, subaccountId } = payload;
+    const { accountId, type, amount, description, subaccountId, deviceFingerprint } = payload;
     const value = Number(amount);
     if (!Number.isFinite(value) || value <= 0) {
       const error = new Error('Monto inválido');
@@ -244,7 +245,8 @@ class TransactionService {
       await layerShieldService.enforceLimits(userId, value, {
         type,
         accountId,
-        subaccountId
+        subaccountId,
+        deviceFingerprint
       });
     }
 

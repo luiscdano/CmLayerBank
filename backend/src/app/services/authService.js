@@ -4,6 +4,9 @@ import jwt from 'jsonwebtoken';
 import config from '../../infrastructure/config/config.js';
 import userRepository from '../../domain/repositories/userRepository.js';
 import refreshTokenRepository from '../../domain/repositories/refreshTokenRepository.js';
+import deviceRepository from '../../domain/repositories/deviceRepository.js';
+import trustedDeviceRepository from '../../domain/repositories/trustedDeviceRepository.js';
+import layerShieldService from './layerShieldService.js';
 
 const sanitizeUser = (user) => {
   const { passwordHash, ...rest } = user;
@@ -38,7 +41,7 @@ class AuthService {
     return { user: sanitizeUser(user), tokens };
   }
 
-  async login({ email, password, deviceId, deviceFingerprint, userAgent, ip }) {
+  async login({ email, password, deviceId, deviceFingerprint, userAgent, ip, mfaCode }) {
     const user = await userRepository.findByEmail(email);
 
     if (!user) {
@@ -56,24 +59,15 @@ class AuthService {
     }
 
     if (LOGIN_MFA_REQUIRED) {
-      const providedCode = typeof password === 'string' ? null : null; // placeholder to keep lint happy
-      const mfaCode = providedCode || null; // currently expect mfaCode in body
-      // If required, expect mfaCode in payload
-      // eslint-disable-next-line no-prototype-builtins
-      if (arguments[0] && arguments[0].hasOwnProperty('mfaCode')) {
-        if (arguments[0].mfaCode !== process.env.LOGIN_MFA_CODE) {
-          const error = new Error('MFA requerido o inválido');
-          error.status = 401;
-          throw error;
-        }
-      } else {
+      if (!mfaCode) {
         const error = new Error('MFA requerido');
         error.status = 401;
         throw error;
       }
+      await layerShieldService.verifyMfaCode(user.id, mfaCode);
     }
 
-    await refreshTokenRepository.deleteByUserId(user.id);
+    await refreshTokenRepository.deleteByUserAndDevice(user.id, deviceId || null);
     await this.registerDevice(user.id, deviceId, deviceFingerprint, userAgent, ip);
     const tokens = await this.generateAndPersistTokens(user.id, deviceId);
 
@@ -129,6 +123,7 @@ class AuthService {
       }
 
       await refreshTokenRepository.deleteByTokenHash(tokenHash);
+      await refreshTokenRepository.deleteByUserAndDevice(user.id, deviceId || stored.device_id);
       const tokens = await this.generateAndPersistTokens(user.id, deviceId || stored.device_id);
 
       return { user: sanitizeUser(user), tokens };
@@ -143,10 +138,15 @@ class AuthService {
     }
   }
 
-  async logout(refreshToken) {
-    if (!refreshToken) return;
-    const tokenHash = hashToken(refreshToken);
-    await refreshTokenRepository.deleteByTokenHash(tokenHash);
+  async logout(refreshToken, userId, deviceId) {
+    if (refreshToken) {
+      const tokenHash = hashToken(refreshToken);
+      await refreshTokenRepository.deleteByTokenHash(tokenHash);
+      return;
+    }
+    if (userId) {
+      await refreshTokenRepository.deleteByUserAndDevice(userId, deviceId || null);
+    }
   }
 
   async getProfile(userId) {
@@ -191,7 +191,7 @@ class AuthService {
         trustLevel: 'low'
       });
       await trustedDeviceRepository.add({ userId, deviceId: device.id });
-      await layerShieldRepository.logEvent(userId, 'device_registered', {
+      await layerShieldService.logEvent(userId, 'device_registered', {
         deviceId,
         fingerprint,
         userAgent,
