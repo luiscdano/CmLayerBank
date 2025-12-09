@@ -267,6 +267,29 @@ const render = () => {
         }
       });
     }
+    const layershieldForm = document.getElementById('layershield-form');
+    if (layershieldForm) {
+      layershieldForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const form = new FormData(layershieldForm);
+        try {
+          await mfaApi.updateSettings({
+            securityProfile: {
+              mfaEnabled: form.get('mfaEnabled') === 'true',
+              spendLimits: {
+                perTransaction: Number(form.get('perTransaction') || 0),
+                daily: Number(form.get('daily') || 0)
+              }
+            }
+          });
+          await fetchLayerShield();
+          showToast('Seguridad actualizada', 'success');
+          render();
+        } catch (error) {
+          showToast(error.message || 'No se pudo guardar seguridad', 'error');
+        }
+      });
+    }
   };
 
   renderPage();
@@ -287,7 +310,8 @@ const fetchSessionData = async () => {
       fetchAccounts(),
       fetchMarketplace(),
       fetchDeals(),
-      fetchNotifications()
+      fetchNotifications(),
+      fetchLayerShield()
     ]);
   } catch (error) {
     authApi.logout();
@@ -394,6 +418,18 @@ const fetchNotifications = async () => {
     setState({ notifications: res?.items || [] });
   } catch {
     setState({ notifications: [] });
+  }
+};
+
+const fetchLayerShield = async () => {
+  if (!getState().session?.token) return;
+  try {
+    const res = await mfaApi.getSettings?.();
+    if (res?.settings) {
+      setState({ layershield: res.securityProfile || res.settings?.securityProfile || {} });
+    }
+  } catch {
+    setState({ layershield: {} });
   }
 };
 const scanQrPayload = async (qrData) => {

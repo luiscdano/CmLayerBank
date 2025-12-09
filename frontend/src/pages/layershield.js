@@ -4,11 +4,21 @@ export const LayerShieldPage = (state = {}) => {
     <section class="grid two">
       <div class="card">
         <p class="tag">Seguridad LayerShield</p>
-        <ul class="bullets">
-          <li>MFA: ${profile.mfaEnabled ? 'Activo' : 'Pendiente'}</li>
-          <li>Límite por transacción: ${profile.spendLimits?.perTransaction || 0}</li>
-          <li>Límite diario: ${profile.spendLimits?.daily || 0}</li>
-        </ul>
+        <form class="form" id="layershield-form">
+          <label>MFA
+            <select name="mfaEnabled">
+              <option value="true" ${profile.mfaEnabled ? 'selected' : ''}>Activo</option>
+              <option value="false" ${!profile.mfaEnabled ? 'selected' : ''}>Inactivo</option>
+            </select>
+          </label>
+          <label>Límite por transacción
+            <input type="number" name="perTransaction" value="${profile.spendLimits?.perTransaction || 0}" />
+          </label>
+          <label>Límite diario
+            <input type="number" name="daily" value="${profile.spendLimits?.daily || 0}" />
+          </label>
+          <button class="btn primary" type="submit">Guardar</button>
+        </form>
         <p class="muted">Configura MFA y vincula dispositivos desde los botones de la parte superior.</p>
       </div>
       <div class="card">
