@@ -21,6 +21,15 @@
   - Rate limit global y WAF básico (path auth/login, BNPL/QR)
 - CORS restringido (`CORS_ORIGINS`).
 
+## Checklist rápida
+- [ ] Scrape `/metrics` API y worker en Prometheus.
+- [ ] Dashboards de latencia/errores/colas en Grafana.
+- [ ] Alertas health/colas/cron en Alertmanager.
+- [ ] Logs Pino → Loki/ELK (JSON) sin PII.
+- [ ] TLS + HSTS + CSP en proxy; rate limit y WAF básico.
+- [ ] Backups Postgres/Redis automatizados y verificados.
+- [ ] Prueba de restore semanal.
+
 ## Logs
 - Pino JSON en prod; sin PII; redaction en headers Authorization/cookies.
 - Exportar a Loki/ELK vía agente (fluent-bit/filebeat).
