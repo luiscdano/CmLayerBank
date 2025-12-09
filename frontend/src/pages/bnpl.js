@@ -161,11 +161,12 @@ export const BnplPage = (state = {}) => {
                   (o) => {
                     const summary = summarize(o, aiRate);
                     const fromQr = o.metadata?.source === 'qr';
+                    const hasPayments = (o.payments || []).length > 0;
                     return `
             <div class="goal">
               <div class="goal-head">
-                <p>${o.metadata?.merchantName || 'Comercio'}</p>
-              <p class="goal-amount sensitive">${fmt(Number(o.amount), ghost)}</p>
+                <p>${o.metadata?.merchantName || 'Comercio'} · <span class="pill">${o.status}</span></p>
+                <p class="goal-amount sensitive">${fmt(Number(o.amount), ghost)}</p>
               </div>
               <p class="muted">${o.installments} cuotas · ${o.status} ${
                       fromQr ? '<span class="pill">Desde QR</span>' : ''
@@ -188,6 +189,13 @@ export const BnplPage = (state = {}) => {
                   )
                   .join('')}
                 <li class="muted">Impacto score: <span class="positive">on-time +5</span> · <span class="negative">late -8</span></li>
+                ${
+                  hasPayments
+                    ? `<li class="muted">Pagos: ${(o.payments || [])
+                        .map((p) => `${p.method || 'wallet'} ${p.amount} (${p.status})`)
+                        .join(' · ')}</li>`
+                    : ''
+                }
               </ul>
             </div>
           `

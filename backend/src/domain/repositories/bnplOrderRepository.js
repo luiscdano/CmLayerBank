@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import db from '../../infrastructure/database/client.js';
 import BnplOrder from '../entities/BnplOrder.js';
 import BnplInstallment from '../entities/BnplInstallment.js';
+import bnplPaymentRepository from './bnplPaymentRepository.js';
 
 const mapOrder = (row) =>
   new BnplOrder({
@@ -67,15 +68,15 @@ const bnplOrderRepository = {
       [orderIds]
     );
     const grouped = inst.rows.map(mapInstallment);
-    const paymentsRes = await db.query(
-      `SELECT * FROM bnpl_payments WHERE order_id = ANY($1::uuid[]) ORDER BY created_at DESC;`,
-      [orderIds]
-    );
-    const payments = paymentsRes.rows;
+    const payments = [];
+    for (const orderId of orderIds) {
+      const p = await bnplPaymentRepository.listByOrder(orderId);
+      payments.push(...p.map((row) => ({ ...row, orderId })));
+    }
     return orders.map((o) => ({
       ...o,
       installments: grouped.filter((i) => i.orderId === o.id),
-      payments: payments.filter((p) => p.order_id === o.id)
+      payments: payments.filter((p) => p.orderId === o.id)
     }));
   },
 
