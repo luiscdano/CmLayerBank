@@ -38,6 +38,7 @@ class TransactionService {
     try {
       await client.query('BEGIN');
 
+      await layerShieldService.ensureMfaIfEnabled(userId);
       await layerShieldService.enforceLimits(userId, value, {
         type: 'transfer',
         fromAccountId,
@@ -242,6 +243,7 @@ class TransactionService {
     }
 
     if (type === 'withdraw') {
+      await layerShieldService.ensureMfaIfEnabled(userId);
       await layerShieldService.enforceLimits(userId, value, {
         type,
         accountId,

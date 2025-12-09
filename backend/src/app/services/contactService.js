@@ -1,15 +1,15 @@
 import { Resend } from 'resend';
 
 const getClient = () => {
-  if (!process.env.RESEND_API_KEY) return null;
+  if (!process.env.RESEND_API_KEY || !process.env.MAIL_FROM) return null;
   return new Resend(process.env.RESEND_API_KEY);
 };
 
 export async function sendContactEmail({ name, email, message, device, language, source }) {
   const client = getClient();
 
-  if (!client) {
-    console.warn('RESEND: API key no configurada, modo dev');
+  if (!client || !process.env.CONTACT_TO) {
+    console.warn('RESEND: API key/MAIL_FROM/CONTACT_TO no configurados, modo dev');
     return { ok: false, devMode: true };
   }
 

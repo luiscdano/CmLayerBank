@@ -26,20 +26,30 @@ export const SavingsPage = (state = {}) => {
           <button class="btn secondary" type="submit">Crear meta</button>
         </form>
         <p class="muted">Metas actuales:</p>
-        <ul class="bullets">
-          ${
-            goals.length
-              ? goals
-                  .map(
-                    (g) =>
-                      `<li>${g.title} · RD$ ${Number(g.targetAmount || 0).toFixed(2)} · progreso ${
-                        g.progress || 0
-                      }</li>`
-                  )
-                  .join('')
-              : '<li>Sin metas</li>'
-          }
-        </ul>
+        ${
+          goals.length
+            ? goals
+                .map(
+                  (g) => `
+            <div class="goal">
+              <div class="goal-head">
+                <p>${g.title}</p>
+                <p class="goal-amount">RD$ ${Number(g.targetAmount || 0).toFixed(2)}</p>
+              </div>
+              <p class="muted">Progreso ${g.progress || 0} · ${g.description || ''}</p>
+              <div class="actions">
+                <input type="number" name="contrib-${g.id}" placeholder="Monto a aportar" step="0.01" />
+                <button class="chip primary" data-action="contribute-goal" data-goal-id="${g.id}">Aportar</button>
+                <button class="chip ghost" data-action="toggle-power-save" data-goal-id="${g.id}">
+                  ${g.powerSaveEnabled ? 'Desactivar' : 'Activar'} power save
+                </button>
+              </div>
+            </div>
+          `
+                )
+                .join('')
+            : '<p class="muted">Sin metas</p>'
+        }
       </div>
     </section>
   `;

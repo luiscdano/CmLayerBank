@@ -1,5 +1,11 @@
 export const MicroloansPage = (state = {}) => {
   const loans = state.microloans || [];
+  const accounts = state.accounts || [];
+  const accountSelect = accounts.length
+    ? `<select name="accountId">
+        ${accounts.map((a) => `<option value="${a.id}">${a.name} (${a.id.slice(0, 6)})</option>`).join('')}
+      </select>`
+    : '<input type="text" name="accountId" placeholder="ID de cuenta" />';
   return `
     <section class="grid two">
       <div class="card">
@@ -7,6 +13,9 @@ export const MicroloansPage = (state = {}) => {
         <form class="form" id="microloan-form">
           <label>Monto <input type="number" name="amount" min="500" max="20000" required /></label>
           <label>Plazo (meses) <input type="number" name="termMonths" value="6" /></label>
+          <label>Cuenta destino
+            ${accountSelect}
+          </label>
           <button class="btn primary" type="submit">Solicitar</button>
         </form>
       </div>
@@ -48,7 +57,13 @@ export const MicroloansPage = (state = {}) => {
               }
             </div>
             <label class="muted">Cuenta para pagos/desembolso
-              <input type="text" name="accountId-${l.id}" placeholder="ID de cuenta" />
+              ${
+                accounts.length
+                  ? `<select name="accountId-${l.id}">${accounts
+                      .map((a) => `<option value="${a.id}">${a.name}</option>`)
+                      .join('')}</select>`
+                  : `<input type="text" name="accountId-${l.id}" placeholder="ID de cuenta" />`
+              }
             </label>
           </div>
         `

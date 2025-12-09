@@ -265,7 +265,7 @@ const render = () => {
           if (statusEl) statusEl.textContent = 'Mensaje enviado';
           contactForm.reset();
         } catch (error) {
-          if (statusEl) statusEl.textContent = 'No se pudo enviar el mensaje';
+          if (statusEl) statusEl.textContent = error?.message || 'No se pudo enviar el mensaje';
         }
       });
     }
@@ -282,7 +282,9 @@ const render = () => {
                 perTransaction: Number(form.get('perTransaction') || 0),
                 daily: Number(form.get('daily') || 0)
               }
-            }
+            },
+            hiddenAccounts: form.getAll('hiddenAccounts'),
+            ghostMode: form.get('ghostMode') === 'on'
           });
           await fetchLayerShield();
           showToast('Seguridad actualizada', 'success');
@@ -430,7 +432,14 @@ const fetchLayerShield = async () => {
   try {
     const res = await mfaApi.getSettings?.();
     if (res?.settings) {
-      setState({ layershield: res.securityProfile || res.settings?.securityProfile || {} });
+      setState({
+        layershield: {
+          securityProfile: res.securityProfile || res.settings?.securityProfile || {},
+          ghostMode: res.settings?.ghostMode || false,
+          hiddenAccounts: res.settings?.hiddenAccounts || [],
+          trustedDevices: res.trustedDevices || []
+        }
+      });
     }
   } catch {
     setState({ layershield: {} });
@@ -629,7 +638,9 @@ const hydrate = async () => {
     ghostMode: ghostPref,
     session: sessionData.accessToken
       ? { token: sessionData.accessToken, refreshToken: sessionData.refreshToken, user: sessionData.user }
-      : null
+      : null,
+    deviceId: sessionData.deviceId,
+    deviceFingerprint: sessionData.deviceFingerprint
   });
   if (sessionData.accessToken) {
     await fetchSessionData();
@@ -672,6 +683,41 @@ document.addEventListener('click', async (e) => {
       showToast('Dispositivo vinculado', 'success');
     } catch (error) {
       showToast(error.message || 'Error vinculando dispositivo', 'error');
+    }
+  }
+  if (action === 'trust-device') {
+    try {
+      await mfaApi.trustCurrent('web-device');
+      await fetchLayerShield();
+      showToast('Dispositivo confiado', 'success');
+      render();
+    } catch (error) {
+      showToast(error.message || 'No se pudo confiar el dispositivo', 'error');
+    }
+  }
+  if (action === 'contribute-goal') {
+    const goalId = e.target.dataset.goalId;
+    const input = document.querySelector(`input[name="contrib-${goalId}"]`);
+    const amount = Number(input?.value || 0);
+    try {
+      await savingsApi.contribute(goalId, { amount });
+      await fetchSavings();
+      await fetchAccounts();
+      showToast('Aporte registrado', 'success');
+      render();
+    } catch (error) {
+      showToast(error.message || 'No se pudo aportar a la meta', 'error');
+    }
+  }
+  if (action === 'toggle-power-save') {
+    const goalId = e.target.dataset.goalId;
+    try {
+      await savingsApi.togglePowerSave(goalId, {});
+      await fetchSavings();
+      showToast('Power save actualizado', 'success');
+      render();
+    } catch (error) {
+      showToast(error.message || 'No se pudo actualizar power save', 'error');
     }
   }
 
@@ -795,7 +841,7 @@ document.addEventListener('submit', async (e) => {
     try {
       await notificationsApi.create({
         template: form.get('template') || 'custom',
-        channel: 'in-app',
+        channel: form.get('channel') || 'in-app',
         payload: { message: form.get('message') || '' },
         status: 'pending'
       });
@@ -931,7 +977,8 @@ document.addEventListener('submit', async (e) => {
     try {
       await microloansApi.request({
         amount: Number(form.get('amount') || 0),
-        termMonths: Number(form.get('termMonths') || 6)
+        termMonths: Number(form.get('termMonths') || 6),
+        accountId: form.get('accountId') || undefined
       });
       await fetchMicroloans();
       showToast('Microcrédito solicitado', 'success');
@@ -949,7 +996,7 @@ document.addEventListener('submit', async (e) => {
         name: form.get('name'),
         price: Number(form.get('price') || 0),
         currency: form.get('currency') || 'DOP',
-        status: 'active'
+        status: form.get('status') || 'active'
       });
       await fetchMarketplace();
       showToast('Producto creado', 'success');

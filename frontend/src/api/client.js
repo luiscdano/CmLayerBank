@@ -30,7 +30,18 @@ const loadFingerprint = () => {
     deviceFingerprint = stored;
     return deviceFingerprint;
   }
-  deviceFingerprint = `fp-${crypto.randomUUID?.() || Date.now()}`;
+  try {
+    const parts = [
+      navigator.userAgent || '',
+      navigator.language || '',
+      Intl.DateTimeFormat().resolvedOptions().timeZone || '',
+      `${window.screen?.width || ''}x${window.screen?.height || ''}`,
+      loadDeviceId()
+    ].join('|');
+    deviceFingerprint = `fp-${btoa(parts).replace(/[^a-z0-9]/gi, '').slice(0, 32)}`;
+  } catch {
+    deviceFingerprint = `fp-${crypto.randomUUID?.() || Date.now()}`;
+  }
   localStorage.setItem(FP_KEY, deviceFingerprint);
   return deviceFingerprint;
 };

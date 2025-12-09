@@ -190,7 +190,10 @@ class AuthService {
         name: userAgent || 'device',
         trustLevel: 'low'
       });
-      await trustedDeviceRepository.add({ userId, deviceId: device.id });
+      const autoTrust = process.env.AUTO_TRUST_DEVICES !== 'false';
+      if (autoTrust) {
+        await trustedDeviceRepository.add({ userId, deviceId: device.id });
+      }
       await layerShieldService.logEvent(userId, 'device_registered', {
         deviceId,
         fingerprint,

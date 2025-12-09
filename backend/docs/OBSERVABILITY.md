@@ -46,7 +46,16 @@
 - Verificación de restore (job semanal).
 
 ## Ejemplo docker-compose observability (acoplar según infra)
-- Prometheus + Grafana stack separado, apuntando a servicios API/worker.
+- Usa `backend/docker/docker-compose.observability.yml` junto a tu stack principal.
+- Config en `backend/docker/prometheus.yml` (targets `api:4000/metrics` y `worker:9091/metrics`; adapta los nombres a tus contenedores reales).
+- Logs a Loki con `backend/docker/promtail-config.yml` (scrapea `/var/log/containers/*.log`).
+- Ejecuta en la misma red Docker que `api` y `worker` (`docker network connect cmlayerbank_default <prometheus|loki|promtail>` si lo levantas aparte).
+
+```
+docker compose -f docker/docker-compose.yml \
+  -f docker/docker-compose.worker.yml \
+  -f docker/docker-compose.observability.yml up -d
+```
 
 ## Endpoints relevantes
 - `/api/health` (chequea DB/Redis)

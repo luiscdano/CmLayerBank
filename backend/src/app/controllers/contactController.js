@@ -33,7 +33,7 @@ export async function contactController(req, res) {
       }
     }
 
-    await sendContactEmail({
+    const emailResult = await sendContactEmail({
       name,
       email,
       message,
@@ -42,7 +42,15 @@ export async function contactController(req, res) {
       source: source || 'landing'
     });
 
-    return res.status(202).json({ message: 'Mensaje recibido' });
+    if (emailResult?.ok || emailResult?.devMode) {
+      return res.status(202).json({
+        message: emailResult?.devMode
+          ? 'Mensaje recibido (modo dev: correo no enviado, falta configuración MAIL_FROM/CONTACT_TO/RESEND_API_KEY)'
+          : 'Mensaje recibido'
+      });
+    }
+
+    return res.status(500).json({ message: 'No se pudo enviar el mensaje, revisa MAIL_FROM/CONTACT_TO/RESEND' });
   } catch (error) {
     return res.status(500).json({ message: 'No se pudo enviar el mensaje' });
   }

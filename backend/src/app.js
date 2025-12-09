@@ -39,6 +39,7 @@ import kidsRoutes from './app/routes/kidsRoutes.js';
 import marketplaceRoutes from './app/routes/marketplaceRoutes.js';
 import notificationRoutes from './app/routes/notificationRoutes.js';
 import dealsRoutes from './app/routes/dealsRoutes.js';
+import baasRoutes from './app/routes/baasRoutes.js';
 import rateLimit from './app/middleware/rateLimit.js';
 import loggerMiddleware from './app/middleware/logger.js';
 import contactRoutes from './app/routes/contactRoutes.js';
@@ -150,6 +151,7 @@ app.use('/api/kids', kidsRoutes);
 app.use('/api/marketplace', marketplaceRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/deals', dealsRoutes);
+app.use('/api/baas', baasRoutes);
 
 app.get('/metrics', metricsHandler);
 

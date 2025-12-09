@@ -23,6 +23,7 @@ const sendEmail = async (template, payload) => {
 };
 
 const sendTwilio = async ({ to, body, channel }) => {
+  if (process.env.TWILIO_ENABLED !== 'true') return false;
   const sid = process.env.TWILIO_ACCOUNT_SID;
   const token = process.env.TWILIO_AUTH_TOKEN;
   const from = process.env.TWILIO_FROM;

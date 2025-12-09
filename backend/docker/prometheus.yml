@@ -1,0 +1,26 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  # Ajusta los targets al nombre real del contenedor/servicio en tu red Docker/K8s
+  - job_name: "api"
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - docker-api-1:4000
+        labels:
+          service: api
+
+  - job_name: "worker"
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - docker-worker-1:9091
+        labels:
+          service: worker
+
+  # Habilita si agregas node-exporter
+  # - job_name: "node"
+  #   static_configs:
+  #     - targets: ["node-exporter:9100"]

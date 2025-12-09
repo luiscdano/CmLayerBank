@@ -11,7 +11,7 @@ services:
       - DATABASE_URL=postgres://cmlayer:cmlayer@db:5432/cmlayerbank
       - REDIS_URL=redis://redis:6379
       - JWT_SECRET=super-secure-secret
-      - CORS_ORIGINS=https://cmlayerbank.com,https://www.cmlayerbank.com
+      - CORS_ORIGINS=https://api.cmlayerbank.com,https://cmlayerbank.com,https://www.cmlayerbank.com
       - QR_SECRET=qr-secret
       - BNPL_SCORE_MIN=450
       - BNPL_HIGH_RISK_THRESHOLD=3000

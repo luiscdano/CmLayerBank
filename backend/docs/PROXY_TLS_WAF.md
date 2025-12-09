@@ -1,6 +1,21 @@
 # Proxy TLS / WAF (CmLayerBank)
 
 ## Nginx (ejemplo)
+Archivo listo en `backend/docker/nginx.conf` (TLS + HSTS + CSP + rate limit). Ajusta dominios/cert paths.
+Antes de habilitarlo, elimina/confirma que no existan otros server blocks con los mismos `server_name` para evitar `conflicting server name`:
+- `sudo rm /etc/nginx/sites-enabled/default` (si aplica)
+- `sudo rm /etc/nginx/sites-enabled/cmlayerbank` (o renómbralo)
+- Luego symlink único: `sudo ln -s /etc/nginx/sites-available/cmlayerbank.conf /etc/nginx/sites-enabled/cmlayerbank.conf`
+
+### Subdominio API dedicado (recomendado)
+- DNS: `api.cmlayerbank.com` → IP del servidor.
+- Usa `backend/docker/nginx.api.conf` como plantilla (`server_name api.cmlayerbank.com`, proxy a `127.0.0.1:4000`).
+- Habilita: `sudo ln -sf /etc/nginx/sites-available/api.cmlayerbank.conf /etc/nginx/sites-enabled/api.cmlayerbank.conf`
+- Certificado: `sudo certbot --nginx -d api.cmlayerbank.com`
+
+### API bajo `/api` en dominio principal (alternativa)
+- Añade `location /api/ { proxy_pass http://127.0.0.1:4000; ... }` en el server block del dominio.
+
 ```
 server {
   listen 443 ssl http2;

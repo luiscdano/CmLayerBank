@@ -2,6 +2,7 @@ import accountRepository from '../../domain/repositories/accountRepository.js';
 import subaccountRepository from '../../domain/repositories/subaccountRepository.js';
 import transactionRepository from '../../domain/repositories/transactionRepository.js';
 import transactionService from './transactionService.js';
+import layerShieldService from './layerShieldService.js';
 
 class AccountService {
   async createAccount(userId, payload) {
@@ -27,12 +28,22 @@ class AccountService {
   }
 
   async listAccounts(userId) {
+    const settings = await layerShieldService.getSettings(userId);
+    const hidden = settings?.settings?.hiddenAccounts || [];
+    const ghostMode = settings?.settings?.ghostMode || false;
     const accounts = await accountRepository.findAllByUser(userId);
     return Promise.all(
-      accounts.map(async (account) => {
-        const subaccounts = await subaccountRepository.listByAccount(account.id);
-        return { ...this.serializeAccount(account), subaccounts: this.serializeSubaccounts(subaccounts) };
-      })
+      accounts
+        .filter((acc) => !hidden.includes(acc.id))
+        .map(async (account) => {
+          const subaccounts = await subaccountRepository.listByAccount(account.id);
+          const serialized = { ...this.serializeAccount(account), subaccounts: this.serializeSubaccounts(subaccounts) };
+          if (ghostMode) {
+            serialized.balance = null;
+            serialized.masked = true;
+          }
+          return serialized;
+        })
     );
   }
 

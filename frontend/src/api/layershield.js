@@ -22,5 +22,10 @@ export const mfaApi = {
     api('/api/layershield/ghost-mode', {
       method: 'POST',
       body: JSON.stringify({ enabled })
+    }),
+  trustCurrent: (deviceName) =>
+    api('/api/layershield/mfa/trust-current', {
+      method: 'POST',
+      body: JSON.stringify({ deviceName })
     })
 };

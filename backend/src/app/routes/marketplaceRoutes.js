@@ -1,10 +1,19 @@
 import { Router } from 'express';
 import { authenticate } from '../middleware/authMiddleware.js';
 import { createProduct, listProducts } from '../controllers/marketplaceController.js';
+import marketplaceService from '../services/marketplaceService.js';
 
 const router = Router();
 router.use(authenticate);
 router.get('/products', listProducts);
+router.get('/products/admin', async (_req, res) => {
+  try {
+    const items = await marketplaceService.adminList();
+    return res.json(items);
+  } catch (error) {
+    return res.status(error.status || 500).json({ message: error.message || 'Error cargando productos' });
+  }
+});
 router.post('/products', createProduct);
 router.put('/products/:id', async (req, res) => {
   try {

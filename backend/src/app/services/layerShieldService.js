@@ -19,8 +19,9 @@ class LayerShieldService {
       });
     }
     const events = await layerShieldRepository.listEvents(userId);
+    const trustedDevices = await trustedDeviceRepository.listByUser(userId);
     const securityProfile = this.extractSecurityProfile(settings);
-    return { settings, events, securityProfile };
+    return { settings, events, securityProfile, trustedDevices };
   }
 
   async updateSettings(userId, payload) {
@@ -90,11 +91,34 @@ class LayerShieldService {
     return { verified: true };
   }
 
-  async bindDevice(userId, deviceName) {
-    const device = await deviceRepository.create({ userId, deviceFingerprint: null, name: deviceName });
+  async bindDevice(userId, deviceName, fingerprint = null) {
+    const device = await deviceRepository.create({
+      userId,
+      deviceFingerprint: fingerprint,
+      name: deviceName
+    });
     await trustedDeviceRepository.add({ userId, deviceId: device.id });
     await layerShieldRepository.logEvent(userId, 'device_bound', { deviceId: device.id, deviceName });
     return { deviceId: device.id, deviceName, trusted: true };
+  }
+
+  async trustFingerprint(userId, fingerprint, deviceName = 'trusted-device') {
+    if (!fingerprint) {
+      const error = new Error('Fingerprint requerido');
+      error.status = 400;
+      throw error;
+    }
+    const trusted = await trustedDeviceRepository.findByFingerprint(userId, fingerprint);
+    if (trusted) return { trusted: true, fingerprint, deviceId: trusted.deviceId };
+    const device = await deviceRepository.create({
+      userId,
+      deviceFingerprint: fingerprint,
+      name: deviceName,
+      trustLevel: 'high'
+    });
+    await trustedDeviceRepository.add({ userId, deviceId: device.id });
+    await layerShieldRepository.logEvent(userId, 'device_trusted', { deviceId: device.id, fingerprint });
+    return { trusted: true, fingerprint, deviceId: device.id };
   }
 
   async logEvent(userId, type, metadata = {}) {
@@ -113,6 +137,13 @@ class LayerShieldService {
     throw error;
   }
 
+  async ensureMfaIfEnabled(userId) {
+    const settings = await layerShieldRepository.getSettings(userId);
+    const enabled = Boolean(settings?.dynamicLocks?.securityProfile?.mfaEnabled);
+    if (!enabled) return true;
+    return this.ensureMfa(userId);
+  }
+
   async enforceLimits(userId, amount, context = {}) {
     if (!userId || !amount || amount <= 0) return;
     const settings = await layerShieldRepository.getSettings(userId);
@@ -121,6 +152,10 @@ class LayerShieldService {
     if (requireTrusted && context.deviceFingerprint) {
       const trusted = await trustedDeviceRepository.findByFingerprint(userId, context.deviceFingerprint);
       if (!trusted) {
+        await layerShieldRepository.logEvent(userId, 'untrusted_fingerprint', {
+          fingerprint: context.deviceFingerprint,
+          context
+        });
         const error = new Error('Dispositivo no confiable, realiza MFA');
         error.status = 403;
         throw error;

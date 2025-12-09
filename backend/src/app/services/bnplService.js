@@ -146,6 +146,8 @@ class BnplService {
       await layerShieldService.ensureMfa(userId);
     }
 
+    await layerShieldService.ensureMfaIfEnabled(userId);
+
     const order = await bnplOrderRepository.createOrder({
       userId,
       merchantId: merchant?.id || null,
@@ -203,6 +205,8 @@ class BnplService {
     if (payAmount >= MFA_THRESHOLD) {
       await layerShieldService.ensureMfa(userId);
     }
+
+    await layerShieldService.ensureMfaIfEnabled(userId);
 
     await layerShieldService.enforceLimits(userId, payAmount, {
       type: 'bnpl_payment',

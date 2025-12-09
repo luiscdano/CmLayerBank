@@ -20,6 +20,11 @@ class MarketplaceService {
 
   async createProduct(payload) {
     const { merchantId, name, price, currency, status, metadata } = payload;
+    if (!name || !price) {
+      const error = new Error('Nombre y precio son requeridos');
+      error.status = 400;
+      throw error;
+    }
     return productRepository.create({
       merchantId,
       name,

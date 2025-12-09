@@ -1,5 +1,10 @@
 export const LayerShieldPage = (state = {}) => {
-  const profile = state.layershield || {};
+  const profile = state.layershield?.securityProfile || {};
+  const hiddenAccounts = state.layershield?.hiddenAccounts || [];
+  const ghostMode = state.layershield?.ghostMode || false;
+  const fingerprint = state.deviceFingerprint || '';
+  const trustedDevices = state.layershield?.trustedDevices || [];
+  const accounts = state.accounts || [];
   return `
     <section class="grid two">
       <div class="card">
@@ -17,18 +22,49 @@ export const LayerShieldPage = (state = {}) => {
           <label>Límite diario
             <input type="number" name="daily" value="${profile.spendLimits?.daily || 0}" />
           </label>
+          <label>Ocultar cuentas
+            <select name="hiddenAccounts" multiple size="4">
+              ${
+                accounts.length
+                  ? accounts
+                      .map(
+                        (acc) =>
+                          `<option value="${acc.id}" ${hiddenAccounts.includes(acc.id) ? 'selected' : ''}>${acc.name} (${acc.id.slice(0, 6)})</option>`
+                      )
+                      .join('')
+                  : '<option disabled>Sin cuentas</option>'
+              }
+            </select>
+          </label>
+          <label class="inline">
+            <input type="checkbox" name="ghostMode" ${ghostMode ? 'checked' : ''} /> Modo fantasma (oculta saldos)
+          </label>
           <button class="btn primary" type="submit">Guardar</button>
         </form>
         <p class="muted">Configura MFA y vincula dispositivos desde los botones de la parte superior.</p>
       </div>
       <div class="card">
-        <p class="tag">Modo fantasma</p>
-        <p class="muted">Oculta saldos sensibles desde el botón de ghost mode en el topbar.</p>
-        <p class="tag">Próximamente</p>
+        <p class="tag">Dispositivo actual</p>
+        <p class="muted">Fingerprint: <code>${fingerprint || 'no disponible'}</code></p>
+        <button class="btn secondary" data-action="trust-device">Confiar dispositivo actual</button>
+        <p class="tag">Dispositivos de confianza</p>
         <ul class="bullets">
-          <li>Fingerprint persistente y dispositivo autorizado.</li>
-          <li>Alertas en operaciones sensibles.</li>
-          <li>Privacidad de cuentas ocultas.</li>
+          ${
+            trustedDevices.length
+              ? trustedDevices
+                  .map(
+                    (d) =>
+                      `<li>${d.name || 'dispositivo'} · fp ${d.device_fingerprint?.slice(0, 8) || ''} · visto ${d.last_seen || ''}</li>`
+                  )
+                  .join('')
+              : '<li>Sin dispositivos confiables.</li>'
+          }
+        </ul>
+        <p class="tag">Privacidad</p>
+        <ul class="bullets">
+          <li>Ghost mode oculta saldos en las vistas de cuentas.</li>
+          <li>Las cuentas marcadas como ocultas no se muestran en el dashboard.</li>
+          <li>Requiere fingerprint confiable si se activa ENFORCE_TRUSTED_DEVICES.</li>
         </ul>
       </div>
     </section>

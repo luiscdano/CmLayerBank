@@ -79,6 +79,8 @@ class MicroloanService {
       throw error;
     }
 
+    await layerShieldService.ensureMfaIfEnabled(userId);
+
     const ledger = await transactionService.withdraw(userId, {
       accountId,
       amount: payment.amount,

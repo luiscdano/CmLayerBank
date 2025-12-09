@@ -23,9 +23,21 @@ export const verifyMfa = async (req, res) => {
 export const bindDevice = async (req, res) => {
   try {
     const deviceName = req.body.deviceName || 'device';
-    const result = await layerShieldService.bindDevice(req.user.id, deviceName);
+    const fingerprint = req.get('x-device-fingerprint') || req.body.fingerprint || null;
+    const result = await layerShieldService.bindDevice(req.user.id, deviceName, fingerprint);
     return res.status(201).json(result);
   } catch (error) {
     return res.status(error.status || 500).json({ message: error.message || 'Error vinculando dispositivo' });
+  }
+};
+
+export const trustCurrentFingerprint = async (req, res) => {
+  try {
+    const fingerprint = req.get('x-device-fingerprint') || req.body.fingerprint || null;
+    const deviceName = req.body.deviceName || 'trusted-device';
+    const result = await layerShieldService.trustFingerprint(req.user.id, fingerprint, deviceName);
+    return res.status(201).json(result);
+  } catch (error) {
+    return res.status(error.status || 500).json({ message: error.message || 'Error confiando dispositivo' });
   }
 };
