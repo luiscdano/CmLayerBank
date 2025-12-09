@@ -6,6 +6,8 @@ const envPath = path.resolve(process.cwd(), '.env.test');
 dotenv.config({ path: envPath });
 
 const TABLES = [
+  'notifications',
+  'products',
   'account_transactions',
   'ai_interest_history',
   'savings_automations',
@@ -13,6 +15,7 @@ const TABLES = [
   'bnpl_orders',
   'bnpl_merchants',
   'qr_transactions',
+  'bnpl_payments',
   'child_accounts',
   'guardians',
   'cards',
