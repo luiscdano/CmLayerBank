@@ -67,9 +67,15 @@ const bnplOrderRepository = {
       [orderIds]
     );
     const grouped = inst.rows.map(mapInstallment);
+    const paymentsRes = await db.query(
+      `SELECT * FROM bnpl_payments WHERE order_id = ANY($1::uuid[]) ORDER BY created_at DESC;`,
+      [orderIds]
+    );
+    const payments = paymentsRes.rows;
     return orders.map((o) => ({
       ...o,
-      installments: grouped.filter((i) => i.orderId === o.id)
+      installments: grouped.filter((i) => i.orderId === o.id),
+      payments: payments.filter((p) => p.order_id === o.id)
     }));
   },
 

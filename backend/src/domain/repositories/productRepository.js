@@ -67,6 +67,52 @@ const productRepository = {
       [id, merchantId || null, name, price, currency || 'DOP', status || 'active', metadata || {}]
     );
     return mapRow(res.rows[0]);
+  },
+
+  async update(id, payload) {
+    const fields = [];
+    const params = [];
+    if (payload.name !== undefined) {
+      params.push(payload.name);
+      fields.push(`name = $${params.length}`);
+    }
+    if (payload.price !== undefined) {
+      params.push(payload.price);
+      fields.push(`price = $${params.length}`);
+    }
+    if (payload.currency !== undefined) {
+      params.push(payload.currency);
+      fields.push(`currency = $${params.length}`);
+    }
+    if (payload.status !== undefined) {
+      params.push(payload.status);
+      fields.push(`status = $${params.length}`);
+    }
+    if (payload.metadata !== undefined) {
+      params.push(payload.metadata);
+      fields.push(`metadata = $${params.length}`);
+    }
+    if (!fields.length) return this.findById(id);
+    params.push(id);
+    const res = await db.query(
+      `UPDATE products SET ${fields.join(', ')}, updated_at = NOW() WHERE id = $${
+        params.length
+      } RETURNING *;`,
+      params
+    );
+    if (!res.rowCount) return null;
+    return mapRow(res.rows[0]);
+  },
+
+  async remove(id) {
+    await db.query('DELETE FROM products WHERE id = $1;', [id]);
+    return true;
+  },
+
+  async findById(id) {
+    const res = await db.query('SELECT * FROM products WHERE id = $1 LIMIT 1;', [id]);
+    if (!res.rowCount) return null;
+    return mapRow(res.rows[0]);
   }
 };
 

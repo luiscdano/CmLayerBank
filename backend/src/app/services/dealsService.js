@@ -21,7 +21,13 @@ class DealsService {
   async list() {
     const products = await marketplaceService.listProducts();
     return defaultDeals.map((deal) => {
-      const product = products.find((p) => p.metadata?.hint === deal.merchantHint) || null;
+      const product =
+        products.find(
+          (p) =>
+            p.metadata?.hint === deal.merchantHint ||
+            p.merchantId?.includes(deal.merchantHint) ||
+            p.name.toLowerCase().includes(deal.merchantHint)
+        ) || null;
       return { ...deal, product };
     });
   }

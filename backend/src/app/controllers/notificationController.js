@@ -9,3 +9,11 @@ export const listNotifications = async (req, res) => {
   }
 };
 
+export const createNotification = async (req, res) => {
+  try {
+    const notif = await notificationService.push(req.user.id, req.body);
+    return res.status(201).json(notif);
+  } catch (error) {
+    return res.status(error.status || 500).json({ message: error.message || 'No se pudo crear la notificación' });
+  }
+};

@@ -6,6 +6,18 @@ class MarketplaceService {
     return productRepository.list({ status: 'active' });
   }
 
+  async adminList() {
+    return productRepository.list({});
+  }
+
+  async updateProduct(id, payload) {
+    return productRepository.update(id, payload);
+  }
+
+  async deleteProduct(id) {
+    return productRepository.remove(id);
+  }
+
   async createProduct(payload) {
     const { merchantId, name, price, currency, status, metadata } = payload;
     return productRepository.create({

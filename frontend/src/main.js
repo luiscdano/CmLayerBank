@@ -670,6 +670,23 @@ document.addEventListener('click', (e) => {
 
 // Eventos BNPL
 document.addEventListener('submit', async (e) => {
+  if (e.target?.id === 'notif-form') {
+    e.preventDefault();
+    const form = new FormData(e.target);
+    try {
+      await notificationsApi.create({
+        template: form.get('template') || 'custom',
+        channel: 'in-app',
+        payload: { message: form.get('message') || '' },
+        status: 'pending'
+      });
+      await fetchNotifications();
+      showToast('Notificación creada', 'success');
+      render();
+    } catch (error) {
+      showToast(error.message || 'No se pudo crear la notificación', 'error');
+    }
+  }
   if (e.target?.id === 'bnpl-form') {
     e.preventDefault();
     const form = new FormData(e.target);
@@ -677,7 +694,8 @@ document.addEventListener('submit', async (e) => {
       merchantId: form.get('merchantId') || undefined,
       amount: Number(form.get('amount') || 0),
       installments: form.get('installments'),
-      description: form.get('description')
+      description: form.get('description'),
+      productId: form.get('productId') || undefined
     };
     try {
       await bnplApi.createOrder(payload);
