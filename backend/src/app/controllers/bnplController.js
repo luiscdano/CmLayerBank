@@ -43,3 +43,31 @@ export const payInstallment = async (req, res) => {
       .json({ message: error.message || 'Error pagando cuota BNPL' });
   }
 };
+
+export const createMerchant = async (req, res) => {
+  try {
+    const merchant = await bnplService.createMerchant(req.body);
+    return res.status(201).json(merchant);
+  } catch (error) {
+    return res.status(error.status || 500).json({ message: error.message || 'Error creando merchant' });
+  }
+};
+
+export const updateMerchant = async (req, res) => {
+  try {
+    const merchant = await bnplService.updateMerchant(req.params.id, req.body);
+    if (!merchant) return res.status(404).json({ message: 'Merchant no encontrado' });
+    return res.json(merchant);
+  } catch (error) {
+    return res.status(error.status || 500).json({ message: error.message || 'Error actualizando merchant' });
+  }
+};
+
+export const deleteMerchant = async (req, res) => {
+  try {
+    await bnplService.deleteMerchant(req.params.id);
+    return res.status(204).send();
+  } catch (error) {
+    return res.status(error.status || 500).json({ message: error.message || 'Error eliminando merchant' });
+  }
+};

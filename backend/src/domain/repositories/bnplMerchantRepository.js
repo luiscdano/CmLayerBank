@@ -42,6 +42,45 @@ const bnplMerchantRepository = {
     const res = await db.query('SELECT * FROM bnpl_merchants WHERE id = $1 LIMIT 1;', [id]);
     if (!res.rowCount) return null;
     return mapRow(res.rows[0]);
+  },
+
+  async create({ name, category, qrPayload }) {
+    const id = crypto.randomUUID();
+    const res = await db.query(
+      `INSERT INTO bnpl_merchants (id, name, category, qr_payload) VALUES ($1, $2, $3, $4) RETURNING *;`,
+      [id, name, category, qrPayload || {}]
+    );
+    return mapRow(res.rows[0]);
+  },
+
+  async update(id, payload) {
+    const fields = [];
+    const params = [];
+    if (payload.name !== undefined) {
+      params.push(payload.name);
+      fields.push(`name = $${params.length}`);
+    }
+    if (payload.category !== undefined) {
+      params.push(payload.category);
+      fields.push(`category = $${params.length}`);
+    }
+    if (payload.qrPayload !== undefined) {
+      params.push(payload.qrPayload);
+      fields.push(`qr_payload = $${params.length}`);
+    }
+    if (!fields.length) return this.findById(id);
+    params.push(id);
+    const res = await db.query(
+      `UPDATE bnpl_merchants SET ${fields.join(', ')}, updated_at = NOW() WHERE id = $${params.length} RETURNING *;`,
+      params
+    );
+    if (!res.rowCount) return null;
+    return mapRow(res.rows[0]);
+  },
+
+  async remove(id) {
+    await db.query('DELETE FROM bnpl_merchants WHERE id = $1;', [id]);
+    return true;
   }
 };
 

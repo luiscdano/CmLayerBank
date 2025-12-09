@@ -15,6 +15,12 @@ const paymentSchema = z.object({
   amount: z.coerce.number().positive('Monto debe ser mayor a 0').optional()
 });
 
+const merchantSchema = z.object({
+  name: z.string().min(2),
+  category: z.string().min(2),
+  qrPayload: z.record(z.any()).optional()
+});
+
 const validate = (schema) => (req, res, next) => {
   const result = schema.safeParse(req.body);
   if (!result.success) {
@@ -26,3 +32,4 @@ const validate = (schema) => (req, res, next) => {
 
 export const validateBnplCreate = validate(createSchema);
 export const validateBnplPayment = validate(paymentSchema);
+export const validateMerchant = validate(merchantSchema);

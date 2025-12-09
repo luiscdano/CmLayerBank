@@ -37,6 +37,15 @@ const notificationRepository = {
       [userId, limit]
     );
     return res.rows.map(mapRow);
+  },
+
+  async updateStatus(id, status) {
+    const res = await db.query(
+      `UPDATE notifications SET status = $2, sent_at = CASE WHEN $2 = 'sent' THEN NOW() ELSE sent_at END WHERE id = $1 RETURNING *;`,
+      [id, status]
+    );
+    if (!res.rowCount) return null;
+    return mapRow(res.rows[0]);
   }
 };
 

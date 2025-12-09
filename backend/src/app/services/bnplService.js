@@ -50,6 +50,18 @@ class BnplService {
     return bnplMerchantRepository.list();
   }
 
+  async createMerchant(payload) {
+    return bnplMerchantRepository.create(payload);
+  }
+
+  async updateMerchant(id, payload) {
+    return bnplMerchantRepository.update(id, payload);
+  }
+
+  async deleteMerchant(id) {
+    return bnplMerchantRepository.remove(id);
+  }
+
   async listOrders(userId) {
     return bnplOrderRepository.listByUser(userId);
   }
