@@ -18,6 +18,7 @@ const initialState = {
   notifications: [],
   microloans: [],
   layershield: {},
+  savingsGoals: [],
   ghostMode: false,
   mfaStepUp: { required: false, lastAction: null }
 };

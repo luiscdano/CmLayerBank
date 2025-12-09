@@ -28,6 +28,7 @@ import { kidsApi } from './api/kids.js';
 import { contactApi } from './api/contact.js';
 import { accountsApi } from './api/accounts.js';
 import { microloansApi } from './api/microloans.js';
+import { savingsApi } from './api/savings.js';
 import { getState, setState, subscribe, resetState } from './store.js';
 import { marketplaceApi } from './api/marketplace.js';
 import { dealsApi } from './api/deals.js';
@@ -313,7 +314,8 @@ const fetchSessionData = async () => {
       fetchDeals(),
       fetchNotifications(),
       fetchLayerShield(),
-      fetchMicroloans()
+      fetchMicroloans(),
+      fetchSavings()
     ]);
   } catch (error) {
     authApi.logout();
@@ -442,6 +444,16 @@ const fetchMicroloans = async () => {
     setState({ microloans: res || [] });
   } catch {
     setState({ microloans: [] });
+  }
+};
+
+const fetchSavings = async () => {
+  if (!getState().session?.token) return;
+  try {
+    const res = await savingsApi.listGoals();
+    setState({ savingsGoals: res || [] });
+  } catch {
+    setState({ savingsGoals: [] });
   }
 };
 const scanQrPayload = async (qrData) => {
@@ -934,6 +946,36 @@ document.addEventListener('submit', async (e) => {
       render();
     } catch (error) {
       showToast(error.message || 'No se pudo crear deal', 'error');
+    }
+  }
+  if (e.target?.id === 'goal-form') {
+    e.preventDefault();
+    const form = new FormData(e.target);
+    try {
+      await savingsApi.createGoal({
+        title: form.get('title'),
+        targetAmount: Number(form.get('targetAmount') || 0),
+        description: form.get('description') || ''
+      });
+      await fetchSavings();
+      showToast('Meta creada', 'success');
+      render();
+    } catch (error) {
+      showToast(error.message || 'No se pudo crear la meta', 'error');
+    }
+  }
+  if (e.target?.id === 'autosave-form') {
+    e.preventDefault();
+    const form = new FormData(e.target);
+    try {
+      await savingsApi.createAutosave({
+        name: form.get('name'),
+        amount: Number(form.get('amount') || 0),
+        frequency: form.get('frequency') || 'monthly'
+      });
+      showToast('Autosave creado', 'success');
+    } catch (error) {
+      showToast(error.message || 'No se pudo crear autosave', 'error');
     }
   }
 });
