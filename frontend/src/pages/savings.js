@@ -3,7 +3,9 @@ export const SavingsPage = () => `
     <div class="card">
       <p class="tag">Ahorros automáticos</p>
       <p class="muted">Configura reglas de autosave y metas.</p>
-      <p class="muted">Próximamente: creación de metas y aportes.</p>
+      <form class="form">
+        <p class="muted">UI futura: crear metas/ahorros.</p>
+      </form>
     </div>
     <div class="card">
       <p class="tag">Power Save</p>

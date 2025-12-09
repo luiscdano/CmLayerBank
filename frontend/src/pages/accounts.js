@@ -24,10 +24,13 @@ export const AccountsPage = (state = {}) => {
       </div>
       <div class="card">
         <p class="tag">Acciones</p>
-        <ul class="bullets">
-          <li>Consulta saldos y movimientos.</li>
-          <li>Próximamente: crear subcuentas, transferencias y ahorros.</li>
-        </ul>
+        <form class="form" id="account-create-form">
+          <label>Nombre <input type="text" name="name" required /></label>
+          <label>Tipo <input type="text" name="type" value="checking" /></label>
+          <label>Moneda <input type="text" name="currency" value="DOP" /></label>
+          <button class="btn primary" type="submit">Crear cuenta</button>
+        </form>
+        <p class="muted">Luego podrás hacer depósitos/retiros en Movimientos.</p>
       </div>
     </section>
   `;

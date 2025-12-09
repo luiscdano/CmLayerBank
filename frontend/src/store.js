@@ -16,6 +16,8 @@ const initialState = {
   marketplace: [],
   deals: [],
   notifications: [],
+  microloans: [],
+  layershield: {},
   ghostMode: false,
   mfaStepUp: { required: false, lastAction: null }
 };

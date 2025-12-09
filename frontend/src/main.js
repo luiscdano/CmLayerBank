@@ -27,6 +27,7 @@ import { qrApi } from './api/qr.js';
 import { kidsApi } from './api/kids.js';
 import { contactApi } from './api/contact.js';
 import { accountsApi } from './api/accounts.js';
+import { microloansApi } from './api/microloans.js';
 import { getState, setState, subscribe, resetState } from './store.js';
 import { marketplaceApi } from './api/marketplace.js';
 import { dealsApi } from './api/deals.js';
@@ -311,7 +312,8 @@ const fetchSessionData = async () => {
       fetchMarketplace(),
       fetchDeals(),
       fetchNotifications(),
-      fetchLayerShield()
+      fetchLayerShield(),
+      fetchMicroloans()
     ]);
   } catch (error) {
     authApi.logout();
@@ -430,6 +432,16 @@ const fetchLayerShield = async () => {
     }
   } catch {
     setState({ layershield: {} });
+  }
+};
+
+const fetchMicroloans = async () => {
+  if (!getState().session?.token) return;
+  try {
+    const res = await microloansApi.list();
+    setState({ microloans: res || [] });
+  } catch {
+    setState({ microloans: [] });
   }
 };
 const scanQrPayload = async (qrData) => {
@@ -805,6 +817,69 @@ document.addEventListener('submit', async (e) => {
     } catch (error) {
       if (!(await handleMfaError(error)))
         showToast(error.message || 'Error creando BNPL desde QR', 'error');
+    }
+  }
+  if (e.target?.id === 'account-create-form') {
+    e.preventDefault();
+    const form = new FormData(e.target);
+    try {
+      await accountsApi.create({
+        name: form.get('name'),
+        type: form.get('type') || 'checking',
+        currency: form.get('currency') || 'DOP'
+      });
+      await fetchAccounts();
+      showToast('Cuenta creada', 'success');
+      render();
+    } catch (error) {
+      showToast(error.message || 'No se pudo crear la cuenta', 'error');
+    }
+  }
+  if (e.target?.id === 'tx-form') {
+    e.preventDefault();
+    const form = new FormData(e.target);
+    const type = form.get('type');
+    try {
+      if (type === 'deposit') {
+        await api('/api/transactions/deposit', {
+          method: 'POST',
+          body: JSON.stringify({
+            accountId: form.get('accountId'),
+            amount: Number(form.get('amount') || 0),
+            description: form.get('description') || ''
+          })
+        });
+      } else {
+        await api('/api/transactions/withdraw', {
+          method: 'POST',
+          body: JSON.stringify({
+            accountId: form.get('accountId'),
+            amount: Number(form.get('amount') || 0),
+            description: form.get('description') || ''
+          })
+        });
+      }
+      await fetchAccounts();
+      await fetchNotifications();
+      showToast('Movimiento registrado', 'success');
+      render();
+    } catch (error) {
+      if (!(await handleMfaError(error))) showToast(error.message || 'No se pudo registrar', 'error');
+    }
+  }
+  if (e.target?.id === 'microloan-form') {
+    e.preventDefault();
+    const form = new FormData(e.target);
+    try {
+      await microloansApi.request({
+        amount: Number(form.get('amount') || 0),
+        termMonths: Number(form.get('termMonths') || 6)
+      });
+      await fetchMicroloans();
+      showToast('Microcrédito solicitado', 'success');
+      render();
+    } catch (error) {
+      showToast(error.message || 'No se pudo solicitar', 'error');
     }
   }
 });

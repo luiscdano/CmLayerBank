@@ -17,6 +17,19 @@ export const TransactionsPage = (state = {}) => {
         </ul>`
           : '<p class="muted">Sin movimientos.</p>'
       }
+      <form class="form" id="tx-form">
+        <p class="tag">Registrar movimiento</p>
+        <label>Tipo
+          <select name="type">
+            <option value="deposit">Depósito</option>
+            <option value="withdraw">Retiro</option>
+          </select>
+        </label>
+        <label>Cuenta ID <input type="text" name="accountId" required /></label>
+        <label>Monto <input type="number" name="amount" step="0.01" required /></label>
+        <label>Descripción <input type="text" name="description" /></label>
+        <button class="btn primary" type="submit">Registrar</button>
+      </form>
     </section>
   `;
 };
