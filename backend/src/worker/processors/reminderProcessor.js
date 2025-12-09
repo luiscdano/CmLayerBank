@@ -2,6 +2,7 @@ import db from '../../infrastructure/database/client.js';
 import autoSavingsService from '../../app/services/autoSavingsService.js';
 import { trackJob } from '../../infrastructure/metrics/metrics.js';
 import notificationRepository from '../../domain/repositories/notificationRepository.js';
+import bnplOrderRepository from '../../domain/repositories/bnplOrderRepository.js';
 
 const findDueAutomations = async () => {
   const result = await db.query(
@@ -36,6 +37,13 @@ const runAutosave = async () => {
 };
 
 const bnplReminderSnapshot = async () => {
+  // marca cuotas vencidas
+  const overdue = await bnplOrderRepository.markOverdueInstallments();
+  const uniqueOrders = [...new Set(overdue.map((o) => o.order_id))];
+  for (const orderId of uniqueOrders) {
+    await bnplOrderRepository.recalcOrderStatus(orderId);
+  }
+
   const dueRes = await db.query(
     `
     SELECT bo.user_id, bi.id AS installment_id, bi.due_date, bi.amount

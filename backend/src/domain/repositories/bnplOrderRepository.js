@@ -120,6 +120,31 @@ const bnplOrderRepository = {
     return mapOrder(res.rows[0]);
   },
 
+  async markOverdueInstallments() {
+    const res = await db.query(
+      `
+      UPDATE bnpl_installments
+      SET status = 'overdue'
+      WHERE status = 'pending' AND due_date::date < CURRENT_DATE
+      RETURNING id, order_id, number;
+    `
+    );
+    return res.rows;
+  },
+
+  async recalcOrderStatus(orderId) {
+    const instRes = await db.query(
+      `SELECT status FROM bnpl_installments WHERE order_id = $1;`,
+      [orderId]
+    );
+    const statuses = instRes.rows.map((r) => r.status);
+    const allPaid = statuses.every((s) => s === 'paid');
+    const anyOverdue = statuses.some((s) => s === 'overdue');
+    const status = allPaid ? 'paid' : anyOverdue ? 'overdue' : 'approved';
+    await this.updateOrderStatus(orderId, status);
+    return status;
+  },
+
   async listInstallments(orderId) {
     const res = await db.query(
       `SELECT * FROM bnpl_installments WHERE order_id = $1 ORDER BY number;`,
