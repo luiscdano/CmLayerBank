@@ -153,6 +153,19 @@ class LayerShieldService {
     });
   }
 
+  async ensureTrustedFingerprint(userId, fingerprint) {
+    if (!fingerprint) return true;
+    const requireTrusted = process.env.ENFORCE_TRUSTED_DEVICES === 'true';
+    if (!requireTrusted) return true;
+    const trusted = await trustedDeviceRepository.findByFingerprint(userId, fingerprint);
+    if (!trusted) {
+      const error = new Error('Dispositivo no confiable, activa MFA');
+      error.status = 403;
+      throw error;
+    }
+    return true;
+  }
+
   extractSecurityProfile(settings) {
     const locks = settings?.dynamicLocks || {};
     const securityProfile = locks.securityProfile || {};

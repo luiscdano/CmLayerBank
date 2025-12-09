@@ -28,6 +28,28 @@ export const MicroloansPage = (state = {}) => {
                 .map((p) => `<li>${p.status} · ${p.amount} · vence ${p.dueDate}</li>`)
                 .join('') || '<li>Sin cuotas</li>'}
             </ul>
+            <div class="actions">
+              ${
+                l.status === 'approved'
+                  ? `<button class="chip primary" data-action="disburse-loan" data-loan-id="${l.id}">Desembolsar</button>`
+                  : ''
+              }
+              ${
+                l.status === 'pending'
+                  ? `<button class="chip secondary" data-action="evaluate-loan" data-loan-id="${l.id}">Evaluar</button>`
+                  : ''
+              }
+              ${
+                (l.payments || []).some((p) => p.status !== 'paid')
+                  ? `<button class="chip ghost" data-action="repay-loan" data-loan-id="${l.id}" data-payment-id="${
+                      (l.payments || []).find((p) => p.status !== 'paid')?.id || ''
+                    }">Pagar cuota</button>`
+                  : ''
+              }
+            </div>
+            <label class="muted">Cuenta para pagos/desembolso
+              <input type="text" name="accountId-${l.id}" placeholder="ID de cuenta" />
+            </label>
           </div>
         `
                 )

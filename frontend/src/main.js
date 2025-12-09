@@ -733,6 +733,52 @@ document.addEventListener('click', async (e) => {
       showToast('Producto seleccionado, revisa BNPL', 'info');
     }
   }
+
+  if (action === 'evaluate-loan') {
+    const loanId = e.target.dataset.loanId;
+    if (!loanId) return;
+    try {
+      await microloansApi.evaluate(loanId);
+      await fetchMicroloans();
+      showToast('Préstamo evaluado', 'success');
+      render();
+    } catch (error) {
+      showToast(error.message || 'No se pudo evaluar', 'error');
+    }
+  }
+
+  if (action === 'disburse-loan') {
+    const loanId = e.target.dataset.loanId;
+    if (!loanId) return;
+    const input = document.querySelector(`input[name="accountId-${loanId}"]`);
+    const accountId = input?.value || '';
+    try {
+      await microloansApi.disburse(loanId, accountId);
+      await fetchMicroloans();
+      await fetchAccounts();
+      showToast('Préstamo desembolsado', 'success');
+      render();
+    } catch (error) {
+      showToast(error.message || 'No se pudo desembolsar', 'error');
+    }
+  }
+
+  if (action === 'repay-loan') {
+    const loanId = e.target.dataset.loanId;
+    const paymentId = e.target.dataset.paymentId;
+    if (!paymentId) return;
+    const input = document.querySelector(`input[name="accountId-${loanId}"]`);
+    const accountId = input?.value || '';
+    try {
+      await microloansApi.repay(paymentId, accountId);
+      await fetchMicroloans();
+      await fetchAccounts();
+      showToast('Cuota pagada', 'success');
+      render();
+    } catch (error) {
+      if (!(await handleMfaError(error))) showToast(error.message || 'No se pudo pagar cuota', 'error');
+    }
+  }
 });
 
 document.addEventListener('click', (e) => {
