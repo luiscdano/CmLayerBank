@@ -1,12 +1,16 @@
 import creditScoreRepository from '../../domain/repositories/creditScoreRepository.js';
 import transactionRepository from '../../domain/repositories/transactionRepository.js';
+import bnplOrderRepository from '../../domain/repositories/bnplOrderRepository.js';
+import microloanRepository from '../../domain/repositories/microloanRepository.js';
 
 const DAYS_WINDOW = 30;
 
 const FACTOR_WEIGHTS = {
-  puntualidad: 0.4,
-  volumen: 0.35,
-  categorias: 0.25
+  puntualidad: 0.3,
+  volumen: 0.25,
+  categorias: 0.2,
+  bnpl: 0.15,
+  microloan: 0.1
 };
 
 class CreditScoreService {
@@ -38,7 +42,9 @@ class CreditScoreService {
     const factors = {
       puntualidad: derived.puntualidad ?? 0.5,
       volumen: derived.volumen ?? 0.5,
-      categorias: derived.categorias ?? 0.5
+      categorias: derived.categorias ?? 0.5,
+      bnpl: derived.bnpl ?? 0.5,
+      microloan: derived.microloan ?? 0.5
     };
     const score = this.computeScore(factors);
     const stored = await creditScoreRepository.upsertScore({
@@ -69,7 +75,9 @@ class CreditScoreService {
       return {
         puntualidad: payload.puntualidad ?? 0.5,
         volumen: payload.volumen ?? 0.5,
-        categorias: payload.categorias ?? 0.5
+        categorias: payload.categorias ?? 0.5,
+        bnpl: payload.bnpl ?? 0.5,
+        microloan: payload.microloan ?? 0.5
       };
     }
 
@@ -90,19 +98,39 @@ class CreditScoreService {
     );
     const categorias = Math.min(1, categories.size / 5);
 
-    // Heurística de puntualidad: asumimos transacciones "status" completadas, usamos ratio de ingresos vs egresos
+    // Heurística de puntualidad: ratio ingresos vs egresos
     const deposits = recent.filter((t) => ['deposit', 'transfer_in'].includes(t.type)).length;
     const withdrawals = recent.filter((t) => ['withdraw', 'transfer_out'].includes(t.type)).length;
     const puntualidad =
       deposits + withdrawals > 0 ? Math.min(1, deposits / (deposits + withdrawals)) : 0.6;
 
-    return { puntualidad, volumen, categorias };
+    // BNPL signals: penalizar overdue, premiar órdenes pagadas
+    const bnplOrders = (await bnplOrderRepository.listByUser(userId)) || [];
+    const totalBnpl = bnplOrders.length || 1;
+    const paid = bnplOrders.filter((o) => o.status === 'paid').length;
+    const overdue = bnplOrders.filter((o) => o.status === 'overdue').length;
+    const bnpl = Math.max(0, Math.min(1, (paid - overdue * 2) / totalBnpl + 0.5));
+
+    // Microloan signals: penalizar overdue/rejected, premiar approved/disbursed
+    const loans = (await microloanRepository.listLoans(userId)) || [];
+    const hasLoans = loans.length || 1;
+    const good = loans.filter((l) => ['approved', 'disbursed'].includes(l.status)).length;
+    const bad = loans.filter((l) => ['rejected', 'overdue'].includes(l.status)).length;
+    const microloan = Math.max(0, Math.min(1, (good - bad * 2) / hasLoans + 0.5));
+
+    return { puntualidad, volumen, categorias, bnpl, microloan };
   }
 
   async applyBnplOutcome(userId, outcome) {
     const current = await this.getScore(userId);
     const baseScore = current?.score?.score ?? 500;
-    const factors = current?.score?.factors || { puntualidad: 0.5, volumen: 0.5, categorias: 0.5 };
+    const factors = current?.score?.factors || {
+      puntualidad: 0.5,
+      volumen: 0.5,
+      categorias: 0.5,
+      bnpl: 0.5,
+      microloan: 0.5
+    };
 
     let delta = 0;
     if (outcome === 'on_time') delta = 5;

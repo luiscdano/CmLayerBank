@@ -105,6 +105,19 @@ class TransactionRepository {
     if (!result.rowCount) return null;
     return mapRowToTransaction(result.rows[0]);
   }
+
+  async sumSpentLast24h(userId) {
+    const query = `
+      SELECT COALESCE(SUM(ABS(t.amount)), 0) AS total
+      FROM account_transactions t
+      JOIN accounts a ON t.account_id = a.id
+      WHERE a.user_id = $1
+        AND t.type IN ('withdraw', 'transfer_out', 'transfer_debit', 'payment', 'purchase')
+        AND t.created_at >= NOW() - INTERVAL '1 day';
+    `;
+    const result = await db.query(query, [userId]);
+    return Number(result.rows[0]?.total || 0);
+  }
 }
 
 const transactionRepository = new TransactionRepository();

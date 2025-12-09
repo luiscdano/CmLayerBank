@@ -83,14 +83,17 @@ class BehaviorService {
       bnplOrderRepository.listByUser(userId)
     ]);
 
+    const safeTx = transactions || [];
+    const safeBnpl = bnplOrders || [];
+
     const flags = [];
-    const catFlag = this.categoryConcentration(transactions);
+    const catFlag = this.categoryConcentration(safeTx);
     if (catFlag) flags.push(catFlag);
 
-    const trendFlag = this.trendIncreasing(transactions);
+    const trendFlag = this.trendIncreasing(safeTx);
     if (trendFlag) flags.push(trendFlag);
 
-    const bnplFlag = this.bnplDependency(bnplOrders, transactions);
+    const bnplFlag = this.bnplDependency(safeBnpl, safeTx);
     if (bnplFlag) flags.push(bnplFlag);
 
     return { flags };

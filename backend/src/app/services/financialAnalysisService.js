@@ -1,4 +1,5 @@
 import transactionRepository from '../../domain/repositories/transactionRepository.js';
+import { CATEGORY_SEED } from './categorizationService.js';
 
 const DAYS_WINDOW = 30;
 
@@ -9,19 +10,36 @@ class FinancialAnalysisService {
 
     const recent = transactions.filter((tx) => new Date(tx.createdAt).getTime() >= cutoff);
     const income = recent.filter((t) => ['deposit', 'transfer_in'].includes(t.type));
-    const expenses = recent.filter((t) => ['withdraw', 'transfer_out'].includes(t.type));
+    const expenses = recent.filter((t) =>
+      ['withdraw', 'transfer_out', 'payment', 'transfer_debit', 'purchase'].includes(t.type)
+    );
 
     const totalIncome = income.reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
     const totalExpenses = expenses.reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
 
     const categories = {};
+    const merchants = {};
     expenses.forEach((tx) => {
       const cat = tx.metadata?.category || 'otros';
+      const merchant = tx.metadata?.merchant || 'n/a';
       categories[cat] = (categories[cat] || 0) + Number(tx.amount || 0);
+      merchants[merchant] = (merchants[merchant] || 0) + Number(tx.amount || 0);
     });
 
     const sortedCategories = Object.entries(categories)
-      .map(([name, total]) => ({ name, total }))
+      .map(([name, total]) => ({
+        name,
+        total: Number(total.toFixed(2)),
+        share: totalIncome + totalExpenses > 0 ? Number((total / (totalIncome + totalExpenses)).toFixed(3)) : 0
+      }))
+      .sort((a, b) => b.total - a.total);
+
+    const sortedMerchants = Object.entries(merchants)
+      .map(([name, total]) => ({
+        name,
+        total: Number(total.toFixed(2)),
+        share: totalExpenses > 0 ? Number((total / totalExpenses).toFixed(3)) : 0
+      }))
       .sort((a, b) => b.total - a.total);
 
     const alerts = [];
@@ -36,6 +54,25 @@ class FinancialAnalysisService {
       alerts.push('Buen comportamiento de flujo. Mantén el ritmo y configura metas automáticas.');
     }
 
+    const flags = [];
+    if (totalIncome > 0 && totalExpenses > totalIncome) {
+      flags.push({ key: 'cashflow_negative', level: 'warn', detail: { net: totalIncome - totalExpenses } });
+    }
+    if (sortedCategories[0]?.share >= 0.35) {
+      flags.push({
+        key: 'category_concentration',
+        level: 'warn',
+        detail: { category: sortedCategories[0].name, share: sortedCategories[0].share }
+      });
+    }
+    if (sortedMerchants[0]?.share >= 0.25) {
+      flags.push({
+        key: 'merchant_concentration',
+        level: 'info',
+        detail: { merchant: sortedMerchants[0].name, share: sortedMerchants[0].share }
+      });
+    }
+
     return {
       summary: {
         windowDays: DAYS_WINDOW,
@@ -44,7 +81,10 @@ class FinancialAnalysisService {
         net: Number((totalIncome - totalExpenses).toFixed(2))
       },
       categories: sortedCategories,
-      alerts
+      merchants: sortedMerchants,
+      alerts,
+      flags,
+      availableCategories: CATEGORY_SEED
     };
   }
 }

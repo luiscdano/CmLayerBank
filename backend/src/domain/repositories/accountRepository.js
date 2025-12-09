@@ -90,7 +90,13 @@ const accountRepository = {
   async adjustBalance(id, delta, client) {
     const result = await runQuery(
       client,
-      `UPDATE accounts SET balance = balance + $2 WHERE id = $1 RETURNING *`,
+      `
+      UPDATE accounts
+      SET balance = balance + $2
+      WHERE id = $1
+        AND balance + $2 >= 0
+      RETURNING *
+    `,
       [id, delta]
     );
 

@@ -80,14 +80,17 @@ class AnomalyService {
       bnplOrderRepository.listByUser(userId)
     ]);
 
+    const safeTx = transactions || [];
+    const safeBnpl = bnplOrders || [];
+
     const anomalies = [];
-    const amountFlag = this.highAmount(transactions);
+    const amountFlag = this.highAmount(safeTx);
     if (amountFlag) anomalies.push(amountFlag);
 
-    const repeatedFlag = this.repeatedTransactions(transactions);
+    const repeatedFlag = this.repeatedTransactions(safeTx);
     if (repeatedFlag) anomalies.push(repeatedFlag);
 
-    const bnplFlag = this.unusualBnplUsage(bnplOrders);
+    const bnplFlag = this.unusualBnplUsage(safeBnpl);
     if (bnplFlag) anomalies.push(bnplFlag);
 
     return { anomalies };

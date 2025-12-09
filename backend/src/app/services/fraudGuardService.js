@@ -55,8 +55,14 @@ class FraudGuardService {
   }
 
   async evaluate(userId, context = {}) {
-    const [scoreData, behavior, anomalies] = await Promise.all([
-      creditScoreService.getScore(userId),
+    let scoreData;
+    try {
+      scoreData = await creditScoreService.getScore(userId);
+    } catch {
+      scoreData = { score: { score: 500, segment: 'Medio' } };
+    }
+
+    const [behavior, anomalies] = await Promise.all([
       behaviorService.getFlags(userId),
       anomalyService.detect(userId)
     ]);
@@ -68,7 +74,7 @@ class FraudGuardService {
     const signalEval = this.evaluateSignals(context);
     const overall = pickHighest(riskScore, riskFlags, signalEval.level);
 
-    await Promise.all([
+    await Promise.allSettled([
       layerShieldService.logEvent(userId, 'fraud_guard_evaluation', {
         score: scoreValue,
         segment,

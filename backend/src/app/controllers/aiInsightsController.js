@@ -19,8 +19,11 @@ export const getInsights = async (req, res) => {
     return res.json({
       summary: snapshot.summary,
       categories: snapshot.categories,
+      merchants: snapshot.merchants,
       alerts: snapshot.alerts,
-      suggestions
+      flags: snapshot.flags,
+      suggestions,
+      availableCategories: snapshot.availableCategories
     });
   } catch (error) {
     return res.status(error.status || 500).json({ message: error.message || 'Error en insights' });
