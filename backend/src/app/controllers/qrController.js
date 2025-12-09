@@ -4,6 +4,7 @@ import creditScoreService from '../services/creditScoreService.js';
 import accountRepository from '../../domain/repositories/accountRepository.js';
 import interestService from '../services/interestService.js';
 import qrTransactionRepository from '../../domain/repositories/qrTransactionRepository.js';
+import fraudGuardService from '../services/fraudGuardService.js';
 
 const BNPL_SCORE_MIN = Number(process.env.BNPL_SCORE_MIN || 450);
 
@@ -60,6 +61,17 @@ export const createBnplFromQr = async (req, res) => {
       } catch {
         aiRate = null;
       }
+    }
+
+    // Antifraude adicional
+    const fg = await fraudGuardService.evaluate(req.user.id, {
+      type: 'qr_bnpl',
+      amount: result.amount,
+      merchantId: result.merchant.id,
+      timestamp: new Date().toISOString()
+    });
+    if (fg.risk === 'HIGH') {
+      return res.status(403).json({ message: 'Riesgo alto en QR-Pay Later' });
     }
 
     const order = await bnplService.createOrder(req.user.id, { qrData: payload });

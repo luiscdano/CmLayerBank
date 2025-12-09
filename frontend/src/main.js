@@ -14,6 +14,9 @@ import { DealsPage } from './pages/deals.js';
 import { NotificationsPage } from './pages/notifications.js';
 import { AccountsPage } from './pages/accounts.js';
 import { TransactionsPage } from './pages/transactions.js';
+import { LayerShieldPage } from './pages/layershield.js';
+import { MicroloansPage } from './pages/microloans.js';
+import { SavingsPage } from './pages/savings.js';
 import { palette } from './ui/theme.js';
 import { api, authApi, scoreApi, aiRateApi, loadSession, setTokens } from './api/client.js';
 import { protectCardApi } from './api/cards.js';
@@ -62,6 +65,9 @@ const ROUTES = {
   cards: CardsPage,
   accounts: AccountsPage,
   transactions: TransactionsPage,
+  layershield: LayerShieldPage,
+  microloans: MicroloansPage,
+  savings: SavingsPage,
   marketplace: MarketplacePage,
   deals: DealsPage,
   notifications: NotificationsPage
@@ -77,6 +83,9 @@ defineRoutes({
   '/kids-missions': 'kids-missions',
   '/kids-tutor': 'kids-tutor',
   '/cards': 'cards',
+  '/layershield': 'layershield',
+  '/microloans': 'microloans',
+  '/savings': 'savings',
   '/marketplace': 'marketplace',
   '/deals': 'deals',
   '/notifications': 'notifications'

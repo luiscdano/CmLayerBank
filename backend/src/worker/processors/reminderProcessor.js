@@ -79,6 +79,17 @@ const bnplReminderSnapshot = async () => {
       },
       status: 'pending'
     });
+    await notificationRepository.create({
+      userId: row.user_id,
+      channel: 'sms',
+      template: 'bnpl_due',
+      payload: {
+        installmentId: row.installment_id,
+        dueDate: row.due_date,
+        amount: row.amount
+      },
+      status: 'pending'
+    });
   }
   return { dueSoon: rows.length };
 };
