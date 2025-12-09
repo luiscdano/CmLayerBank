@@ -882,4 +882,58 @@ document.addEventListener('submit', async (e) => {
       showToast(error.message || 'No se pudo solicitar', 'error');
     }
   }
+  if (e.target?.id === 'product-form') {
+    e.preventDefault();
+    const form = new FormData(e.target);
+    try {
+      await marketplaceApi.createProduct({
+        merchantId: form.get('merchantId'),
+        name: form.get('name'),
+        price: Number(form.get('price') || 0),
+        currency: form.get('currency') || 'DOP',
+        status: 'active'
+      });
+      await fetchMarketplace();
+      showToast('Producto creado', 'success');
+      render();
+    } catch (error) {
+      showToast(error.message || 'No se pudo crear producto', 'error');
+    }
+  }
+
+  if (e.target?.id === 'merchant-form') {
+    e.preventDefault();
+    const form = new FormData(e.target);
+    try {
+      await bnplApi.createMerchant({
+        name: form.get('name'),
+        category: form.get('category'),
+        qrPayload: {}
+      });
+      await fetchBnpl();
+      showToast('Merchant creado', 'success');
+      render();
+    } catch (error) {
+      showToast(error.message || 'No se pudo crear merchant', 'error');
+    }
+  }
+
+  if (e.target?.id === 'deal-form') {
+    e.preventDefault();
+    const form = new FormData(e.target);
+    try {
+      await dealsApi.create({
+        title: form.get('title'),
+        category: form.get('category'),
+        description: form.get('description'),
+        tag: form.get('tag'),
+        merchantHint: form.get('merchantHint')
+      });
+      await fetchDeals();
+      showToast('Deal creado', 'success');
+      render();
+    } catch (error) {
+      showToast(error.message || 'No se pudo crear deal', 'error');
+    }
+  }
 });

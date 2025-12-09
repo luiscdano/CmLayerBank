@@ -15,6 +15,10 @@
 - MAIL_FROM
 - RESEND_API_KEY
 - RECAPTCHA_SECRET (validación en /api/contact)
+- TWILIO_ACCOUNT_SID (opcional, SMS/WA)
+- TWILIO_AUTH_TOKEN (opcional)
+- TWILIO_FROM (número o whatsapp:+num)
+- NOTIF_SMS_TO / NOTIF_WA_TO (destinos de prueba)
 - CRON_BNPL_DUE, CRON_BNPL_REMINDER, CRON_AUTOSAVE, CRON_TZ
 - METRICS_PORT (default 9091 en worker)
 - LOGIN_MFA_REQUIRED (true/false)

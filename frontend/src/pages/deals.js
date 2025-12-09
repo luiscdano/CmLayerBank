@@ -31,14 +31,16 @@ export const DealsPage = (state = {}) => {
         }
       </div>
       <div class="card">
-        <p class="tag">Recomendaciones IA</p>
-        <ul class="bullets">
-          <li>Combina Deals con Pay in 3/4.</li>
-          <li>Activa recordatorios para evitar atrasos.</li>
-          <li>Impacto en score: paga a tiempo.</li>
-        </ul>
+        <p class="tag">Crear deal (admin)</p>
+        <form class="form" id="deal-form">
+          <label>Título <input type="text" name="title" required /></label>
+          <label>Categoría <input type="text" name="category" value="retail" /></label>
+          <label>Descripción <input type="text" name="description" /></label>
+          <label>Tag <input type="text" name="tag" value="BNPL" /></label>
+          <label>Merchant hint <input type="text" name="merchantHint" placeholder="la-sirena" /></label>
+          <button class="btn primary" type="submit">Crear deal</button>
+        </form>
       </div>
     </section>
   `;
 };
-

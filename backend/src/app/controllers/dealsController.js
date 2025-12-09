@@ -9,3 +9,11 @@ export const listDeals = async (_req, res) => {
   }
 };
 
+export const createDeal = async (req, res) => {
+  try {
+    const item = await dealsService.create(req.body);
+    return res.status(201).json(item);
+  } catch (error) {
+    return res.status(error.status || 500).json({ message: error.message || 'Error creando deal' });
+  }
+};
