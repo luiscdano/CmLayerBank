@@ -18,9 +18,11 @@ export const LandingPage = () => `
           <label>Email *
             <input type="email" name="email" required />
           </label>
+          <input type="text" name="hp" class="hidden" autocomplete="off" tabindex="-1" aria-hidden="true" />
           <label>Message *
             <textarea name="message" rows="4" required></textarea>
           </label>
+          <input type="hidden" name="captchaToken" id="contact-captcha-token" />
           <button class="btn primary wide" type="submit">SEND</button>
           <p class="muted" id="contact-status"></p>
         </form>

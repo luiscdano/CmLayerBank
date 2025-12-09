@@ -1,15 +1,30 @@
+const mask = (state, value) => (state.ghostMode ? '••••' : `RD$ ${Number(value || 0).toFixed(2)}`);
+
 export const DashboardPage = (state = {}) => {
+  const accounts = state.accounts || [];
+  const totalBalance = accounts.reduce((sum, a) => sum + Number(a.balance || 0), 0);
   const scoreValue = state.score?.score?.score ?? '—';
   const aiRate = state.aiRate?.annualRate
     ? `${(state.aiRate.annualRate * 100).toFixed(2)}%`
     : '—';
   const insights = state.insights;
+  const deals = state.deals || [];
   return `
   <section class="grid two">
     <div class="card metric-card">
       <p class="tag">Saldo</p>
-      <h1>RD$ 0</h1>
-      <p class="muted">Visual inicial (sin lógica)</p>
+      <h1 class="sensitive">${mask(state, totalBalance)}</h1>
+      <p class="muted">${accounts.length} cuentas</p>
+      ${
+        accounts.length
+          ? `<ul class="bullets">${accounts
+              .map((a) => `<li>${a.name}: <span class="sensitive">${mask(
+                state,
+                Number(a.balance || 0)
+              )}</span></li>`)
+              .join('')}</ul>`
+          : '<p class="muted">Crea una cuenta para ver movimientos.</p>'
+      }
     </div>
     <div class="card metric-card">
       <p class="tag">CmLayerScore™</p>
@@ -61,6 +76,18 @@ export const DashboardPage = (state = {}) => {
         </ul>
       `
           : '<p class="muted">Sin insights aún.</p>'
+      }
+    </div>
+  </section>
+  <section class="grid two">
+    <div class="card">
+      <p class="tag">Deals & Marketplace</p>
+      ${
+        deals.length
+          ? `<ul class="bullets">${deals
+              .map((d) => `<li>${d.title} · ${d.merchant} · ${d.cta || ''}</li>`)
+              .join('')}</ul>`
+          : '<p class="muted">Sin deals disponibles.</p>'
       }
     </div>
   </section>

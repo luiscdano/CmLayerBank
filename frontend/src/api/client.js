@@ -1,9 +1,65 @@
 const API_BASE = window.API_BASE || '';
 
-let authToken = null;
+const ACCESS_KEY = 'cmlayer_token';
+const REFRESH_KEY = 'cmlayer_refresh';
+const USER_KEY = 'cmlayer_user';
+const DEVICE_KEY = 'cmlayer_device';
+const FP_KEY = 'cmlayer_fp';
 
-export const setToken = (token) => {
-  authToken = token || null;
+let authToken = null;
+let refreshToken = null;
+let deviceId = null;
+let deviceFingerprint = null;
+
+const loadDeviceId = () => {
+  if (deviceId) return deviceId;
+  const stored = localStorage.getItem(DEVICE_KEY);
+  if (stored) {
+    deviceId = stored;
+    return deviceId;
+  }
+  deviceId = `web-${crypto.randomUUID?.() || Date.now()}`;
+  localStorage.setItem(DEVICE_KEY, deviceId);
+  return deviceId;
+};
+
+const loadFingerprint = () => {
+  if (deviceFingerprint) return deviceFingerprint;
+  const stored = localStorage.getItem(FP_KEY);
+  if (stored) {
+    deviceFingerprint = stored;
+    return deviceFingerprint;
+  }
+  deviceFingerprint = `fp-${crypto.randomUUID?.() || Date.now()}`;
+  localStorage.setItem(FP_KEY, deviceFingerprint);
+  return deviceFingerprint;
+};
+
+export const setTokens = (access, refresh) => {
+  authToken = access || null;
+  refreshToken = refresh || null;
+  if (access) localStorage.setItem(ACCESS_KEY, access);
+  if (refresh) localStorage.setItem(REFRESH_KEY, refresh);
+  if (!access) localStorage.removeItem(ACCESS_KEY);
+  if (!refresh) localStorage.removeItem(REFRESH_KEY);
+};
+
+export const setUser = (user) => {
+  if (user) localStorage.setItem(USER_KEY, JSON.stringify(user));
+  else localStorage.removeItem(USER_KEY);
+};
+
+export const loadSession = () => {
+  authToken = localStorage.getItem(ACCESS_KEY);
+  refreshToken = localStorage.getItem(REFRESH_KEY);
+  const userRaw = localStorage.getItem(USER_KEY);
+  return {
+    accessToken: authToken,
+    refreshToken,
+    user: userRaw ? JSON.parse(userRaw) : null,
+    deviceId: loadDeviceId(),
+    deviceFingerprint: loadFingerprint()
+  };
 };
 
 const buildHeaders = (extra = {}) => {
@@ -14,10 +70,12 @@ const buildHeaders = (extra = {}) => {
   if (authToken) {
     headers.Authorization = `Bearer ${authToken}`;
   }
+  headers['x-device-id'] = loadDeviceId();
+  headers['x-device-fingerprint'] = loadFingerprint();
   return headers;
 };
 
-export const api = async (path, options = {}) => {
+const doFetch = async (path, options = {}) => {
   const res = await fetch(`${API_BASE}${path}`, {
     ...options,
     headers: buildHeaders(options.headers || {})
@@ -33,13 +91,70 @@ export const api = async (path, options = {}) => {
   return data;
 };
 
+const attemptRefresh = async () => {
+  if (!refreshToken) return null;
+  const res = await fetch(`${API_BASE}/api/auth/refresh`, {
+    method: 'POST',
+    headers: buildHeaders(),
+    body: JSON.stringify({ refreshToken, deviceId: loadDeviceId() })
+  });
+  if (!res.ok) return null;
+  const data = await res.json();
+  const access = data?.tokens?.accessToken;
+  const refresh = data?.tokens?.refreshToken;
+  if (access) {
+    setTokens(access, refresh || refreshToken);
+    if (data?.user) setUser(data.user);
+    return access;
+  }
+  return null;
+};
+
+export const api = async (path, options = {}) => {
+  try {
+    return await doFetch(path, options);
+  } catch (error) {
+    if (error.status === 401 && refreshToken) {
+      const refreshed = await attemptRefresh();
+      if (refreshed) {
+        return doFetch(path, options);
+      }
+    }
+    throw error;
+  }
+};
+
 export const authApi = {
-  login: (email, password) =>
-    api('/api/auth/login', {
+  login: async (email, password) => {
+    const data = await api('/api/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ email, password })
-    }),
+      body: JSON.stringify({
+        email,
+        password,
+        deviceId: loadDeviceId(),
+        deviceFingerprint: loadFingerprint()
+      })
+    });
+    const access = data?.tokens?.accessToken;
+    const refresh = data?.tokens?.refreshToken;
+    if (access) setTokens(access, refresh);
+    if (data?.user) setUser(data.user);
+    return data;
+  },
+  refresh: async () => {
+    const access = await attemptRefresh();
+    return access;
+  },
+  logout: () => {
+    setTokens(null, null);
+    setUser(null);
+  },
   me: () => api('/api/auth/me')
+};
+
+export const accountApi = {
+  list: () => api('/api/accounts'),
+  listTransactions: (accountId) => api(`/api/accounts/${accountId}/transactions`)
 };
 
 export const scoreApi = {

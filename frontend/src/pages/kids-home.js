@@ -1,6 +1,7 @@
 export const KidsHomePage = (state = {}) => {
   const kids = state.kids || { accounts: [] };
   const accounts = kids.accounts || [];
+  const ghost = state.ghostMode;
   return `
     <section class="grid two">
       <div class="card">
@@ -13,11 +14,15 @@ export const KidsHomePage = (state = {}) => {
           <div class="goal">
             <div class="goal-head">
               <p>${a.childName} (${a.nickname || ''})</p>
-              <p class="goal-amount">RD$ ${Number(a.balance || 0).toFixed(2)}</p>
+              <p class="goal-amount sensitive">${ghost ? '••••' : `RD$ ${Number(a.balance || 0).toFixed(2)}`}</p>
             </div>
             <p class="muted">Reglas: max RD$ ${(a.spendingRules?.maxAmount || 0).toFixed(
               0
             )}, bloqueadas: ${(a.spendingRules?.blockedCategories || []).join(', ') || 'ninguna'}</p>
+            <p class="muted">Badges: ${(a.badges || []).join(', ') || '—'}</p>
+            <ul class="bullets">
+              ${(a.insights || []).map((msg) => `<li>${msg}</li>`).join('')}
+            </ul>
           </div>
         `
                 )

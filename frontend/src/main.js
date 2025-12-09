@@ -9,8 +9,11 @@ import { KidsMissionsPage } from './pages/kids-missions.js';
 import { TutorKidsPage } from './pages/kids-tutor.js';
 import { CardsPage } from './pages/cards.js';
 import { LandingPage } from './pages/landing.js';
+import { MarketplacePage } from './pages/marketplace.js';
+import { DealsPage } from './pages/deals.js';
+import { NotificationsPage } from './pages/notifications.js';
 import { palette } from './ui/theme.js';
-import { api, authApi, scoreApi, aiRateApi, setToken } from './api/client.js';
+import { api, authApi, scoreApi, aiRateApi, loadSession, setTokens } from './api/client.js';
 import { protectCardApi } from './api/cards.js';
 import { insightsApi } from './api/client.js';
 import { bnplApi } from './api/bnpl.js';
@@ -18,8 +21,31 @@ import { mfaApi } from './api/layershield.js';
 import { qrApi } from './api/qr.js';
 import { kidsApi } from './api/kids.js';
 import { contactApi } from './api/contact.js';
+import { accountsApi } from './api/accounts.js';
+import { getState, setState, subscribe, resetState } from './store.js';
+import { marketplaceApi } from './api/marketplace.js';
+import { dealsApi } from './api/deals.js';
+import { notificationsApi } from './api/notifications.js';
+import { defineRoutes, initRouter, navigate } from './router.js';
+import { initFeedback, showToast, setLoading } from './ui/feedback.js';
 
 const app = document.getElementById('app');
+initFeedback();
+
+const GHOST_KEY = 'cmlayer_ghost_mode';
+
+const ensureGhostCss = () => {
+  if (document.getElementById('ghost-style')) return;
+  const style = document.createElement('style');
+  style.id = 'ghost-style';
+  style.innerHTML = `
+    body.ghost-mode .sensitive { filter: blur(8px); }
+    #global-loader .loader-card { background: #111827; padding: 16px 20px; border-radius: 10px; font-weight: 600; }
+  `;
+  document.head.appendChild(style);
+};
+
+ensureGhostCss();
 
 const ROUTES = {
   landing: LandingPage,
@@ -31,28 +57,35 @@ const ROUTES = {
   kids: KidsHomePage,
   'kids-missions': KidsMissionsPage,
   'kids-tutor': TutorKidsPage,
-  cards: CardsPage
+  cards: CardsPage,
+  marketplace: MarketplacePage,
+  deals: DealsPage,
+  notifications: NotificationsPage
 };
 
-const state = {
-  view: 'landing',
-  session: null,
-  score: null,
-  aiRate: null,
-  cards: [],
-  insights: null,
-  bnplOrders: [],
-  merchants: [],
-  qrResult: null,
-  kids: { guardian: null, accounts: [] }
-};
+defineRoutes({
+  '/': 'landing',
+  '/login': 'login',
+  '/dashboard': 'dashboard',
+  '/bnpl': 'bnpl',
+  '/qr': 'qr',
+  '/kids': 'kids',
+  '/kids-missions': 'kids-missions',
+  '/kids-tutor': 'kids-tutor',
+  '/cards': 'cards',
+  '/marketplace': 'marketplace',
+  '/deals': 'deals',
+  '/notifications': 'notifications'
+});
 
 const render = () => {
+  const state = getState();
   if (!app) return;
+  document.body.classList.toggle('ghost-mode', Boolean(state.ghostMode));
   const isAuthenticated = Boolean(state.session?.token);
   if (!isAuthenticated && state.view !== 'landing' && state.view !== 'login') {
-    state.view = 'landing';
-    window.history.replaceState({}, '', '/');
+    setState({ view: 'landing' });
+    navigate('landing');
   }
   const isLanding = state.view === 'landing';
   const navViews = Object.keys(ROUTES).filter((v) => !['landing', 'login'].includes(v));
@@ -61,6 +94,7 @@ const render = () => {
     ? `<div class="top-actions">
         <span class="pill">${state.session?.user?.email || 'Admin'}</span>
         <button class="btn ghost" id="btn-logout">Cerrar sesión</button>
+        <button class="btn ghost" data-action="ghost-mode">${state.ghostMode ? 'Mostrar' : 'Ocultar'} saldos</button>
       </div>`
     : `<div class="top-actions"><button class="btn pill-button" id="btn-top-login">Log In</button></div>`;
   const renderPage = async () => {
@@ -84,7 +118,8 @@ const render = () => {
     if (isAuthenticated) {
       document.querySelectorAll('[data-view]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          state.view = btn.dataset.view;
+          setState({ view: btn.dataset.view });
+          navigate(btn.dataset.view);
           render();
         });
       });
@@ -93,8 +128,8 @@ const render = () => {
     const loginAction = document.getElementById('btn-top-login');
     if (loginAction) {
       loginAction.addEventListener('click', () => {
-        state.view = 'login';
-        window.history.pushState({}, '', '/login');
+        setState({ view: 'login' });
+        navigate('login');
         render();
       });
     }
@@ -102,13 +137,10 @@ const render = () => {
     const logoutAction = document.getElementById('btn-logout');
     if (logoutAction) {
       logoutAction.addEventListener('click', () => {
-        localStorage.removeItem('cmlayer_token');
-        localStorage.removeItem('cmlayer_user');
-        state.session = null;
-        setToken(null);
-        state.view = 'landing';
-        window.history.replaceState({}, '', '/');
-        render();
+        authApi.logout();
+        resetState();
+        setState({ view: 'landing' });
+        navigate('landing');
       });
     }
 
@@ -122,14 +154,12 @@ const render = () => {
         try {
           const result = await authApi.login(email, password);
           const token = result?.tokens?.accessToken;
+          const refresh = result?.tokens?.refreshToken;
           const user = result?.user;
           if (token) {
-            setToken(token);
-            state.session = { token, user };
-            localStorage.setItem('cmlayer_token', token);
-            localStorage.setItem('cmlayer_user', JSON.stringify(user));
-            state.view = 'dashboard';
-            window.history.replaceState({}, '', '/');
+            setTokens(token, refresh);
+            setState({ session: { token, refreshToken: refresh, user }, view: 'dashboard' });
+            navigate('dashboard');
             await fetchSessionData();
             render();
           } else {
@@ -207,10 +237,13 @@ const render = () => {
         const statusEl = document.getElementById('contact-status');
         if (statusEl) statusEl.textContent = 'Enviando...';
         try {
+          const captcha = await ensureRecaptcha();
           await contactApi.send({
             name: form.get('name'),
             email: form.get('email'),
             message: form.get('message'),
+            honeypot: form.get('hp'),
+            captchaToken: captcha || window?.grecaptcha?.getResponse?.() || form.get('captchaToken') || '',
             device: navigator?.userAgent || 'web',
             language: navigator?.language || navigator?.userLanguage || 'es'
           });
@@ -227,88 +260,127 @@ const render = () => {
 };
 
 const fetchSessionData = async () => {
-  if (!state.session?.token) return;
+  if (!getState().session?.token) return;
   try {
     const me = await authApi.me();
-    state.session.user = me?.user || state.session.user;
-    await fetchScore();
-    await fetchAiRate();
-    await fetchCards();
-    await fetchInsights();
-    await fetchBnpl();
-    await fetchKids();
+    setState({ session: { ...getState().session, user: me?.user || getState().session?.user } });
+    await Promise.all([
+      fetchScore(),
+      fetchAiRate(),
+      fetchCards(),
+      fetchInsights(),
+      fetchBnpl(),
+      fetchKids(),
+      fetchAccounts(),
+      fetchMarketplace(),
+      fetchDeals(),
+      fetchNotifications()
+    ]);
   } catch (error) {
-    // si falla, limpiar sesión
-    localStorage.removeItem('cmlayer_token');
-    localStorage.removeItem('cmlayer_user');
-    state.session = null;
-    setToken(null);
-    state.view = 'landing';
+    authApi.logout();
+    resetState();
+    setState({ view: 'landing' });
   }
 };
 
 const fetchScore = async () => {
-  if (!state.session?.token) return;
+  if (!getState().session?.token) return;
   try {
     const data = await scoreApi.get();
-    state.score = data;
-  } catch (error) {
-    state.score = null;
+    setState({ score: data });
+  } catch {
+    setState({ score: null });
   }
 };
 
 const fetchAiRate = async () => {
-  if (!state.session?.token) return;
+  if (!getState().session?.token) return;
   try {
     const data = await aiRateApi.get();
-    state.aiRate = data;
-  } catch (error) {
-    state.aiRate = null;
+    setState({ aiRate: data });
+  } catch {
+    setState({ aiRate: null });
   }
 };
 
 const fetchCards = async () => {
-  if (!state.session?.token) return;
+  if (!getState().session?.token) return;
   try {
     const data = await api('/api/cards');
-    state.cards = data || [];
-  } catch (error) {
-    state.cards = [];
+    setState({ cards: data || [] });
+  } catch {
+    setState({ cards: [] });
   }
 };
 
 const fetchInsights = async () => {
-  if (!state.session?.token) return;
+  if (!getState().session?.token) return;
   try {
     const data = await insightsApi.get();
-    state.insights = data;
-  } catch (error) {
-    state.insights = null;
+    setState({ insights: data });
+  } catch {
+    setState({ insights: null });
   }
 };
 
 const fetchBnpl = async () => {
-  if (!state.session?.token) return;
+  if (!getState().session?.token) return;
   try {
     const [orders, merchants] = await Promise.all([
       bnplApi.listOrders(),
       bnplApi.listMerchants()
     ]);
-    state.bnplOrders = orders || [];
-    state.merchants = merchants || [];
-  } catch (error) {
-    state.bnplOrders = [];
-    state.merchants = [];
+    setState({ bnplOrders: orders || [], merchants: merchants || [] });
+  } catch {
+    setState({ bnplOrders: [], merchants: [] });
   }
 };
 
 const fetchKids = async () => {
-  if (!state.session?.token) return;
+  if (!getState().session?.token) return;
   try {
     const data = await kidsApi.listAccounts();
-    state.kids = data || { guardian: null, accounts: [] };
-  } catch (error) {
-    state.kids = { guardian: null, accounts: [] };
+    setState({ kids: data || { guardian: null, accounts: [] } });
+  } catch {
+    setState({ kids: { guardian: null, accounts: [] } });
+  }
+};
+const fetchAccounts = async () => {
+  if (!getState().session?.token) return;
+  try {
+    const accounts = await accountsApi.list();
+    setState({ accounts });
+  } catch {
+    setState({ accounts: [] });
+  }
+};
+const fetchMarketplace = async () => {
+  if (!getState().session?.token) return;
+  try {
+    const products = await marketplaceApi.listProducts();
+    setState({ marketplace: products });
+  } catch {
+    setState({ marketplace: [] });
+  }
+};
+
+const fetchDeals = async () => {
+  if (!getState().session?.token) return;
+  try {
+    const res = await dealsApi.list();
+    setState({ deals: res?.items || [] });
+  } catch {
+    setState({ deals: [] });
+  }
+};
+
+const fetchNotifications = async () => {
+  if (!getState().session?.token) return;
+  try {
+    const res = await notificationsApi.list();
+    setState({ notifications: res?.items || [] });
+  } catch {
+    setState({ notifications: [] });
   }
 };
 const scanQrPayload = async (qrData) => {
@@ -329,16 +401,121 @@ const createBnplFromQr = async (qrData) => {
   return data;
 };
 
+const ensureRecaptcha = async () => {
+  const siteKey = window.RECAPTCHA_SITE_KEY;
+  if (!siteKey) return '';
+  if (!window.__recaptchaLoading) {
+    window.__recaptchaLoading = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = `https://www.google.com/recaptcha/api.js?render=${siteKey}`;
+      script.async = true;
+      script.onload = () => resolve(true);
+      script.onerror = reject;
+      document.head.appendChild(script);
+    });
+  }
+  try {
+    await window.__recaptchaLoading;
+    if (!window.grecaptcha) return '';
+    return new Promise((resolve) => {
+      window.grecaptcha.ready(() => {
+        window.grecaptcha.execute(siteKey, { action: 'contact' }).then(resolve);
+      });
+    });
+  } catch (error) {
+    console.warn('Recaptcha load failed', error);
+    return '';
+  }
+};
+
+const handleMfaError = async (error) => {
+  if (error.status === 403 && /MFA/i.test(error.message || '')) {
+    try {
+      await mfaApi.request();
+      const code = prompt('Ingresa el código MFA (6 dígitos)');
+      if (code) {
+        await mfaApi.verify(code);
+        showToast('MFA verificado, vuelve a intentar la acción', 'success');
+        return true;
+      }
+    } catch (err) {
+      showToast(err.message || 'Error MFA', 'error');
+    }
+  }
+  return false;
+};
+
+let qrCameraStream = null;
+const stopQrCamera = () => {
+  if (qrCameraStream) {
+    qrCameraStream.getTracks().forEach((t) => t.stop());
+    qrCameraStream = null;
+  }
+  const video = document.getElementById('qr-video');
+  if (video) {
+    video.pause();
+    video.srcObject = null;
+    video.classList.add('hidden');
+  }
+};
+
+const startQrCamera = async () => {
+  try {
+    if (!('BarcodeDetector' in window)) {
+      showToast('BarcodeDetector no disponible en este navegador', 'error');
+      return;
+    }
+    const video = document.getElementById('qr-video');
+    if (!video) return;
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'environment' }
+    });
+    qrCameraStream = stream;
+    video.classList.remove('hidden');
+    video.srcObject = stream;
+    await video.play();
+    const detector = new BarcodeDetector({ formats: ['qr_code'] });
+    const scan = async () => {
+      if (!video.srcObject) return;
+      try {
+        const codes = await detector.detect(video);
+        if (codes.length) {
+          const raw = codes[0].rawValue;
+          const input = document.querySelector('#qr-scan-form input[name="qrData"]');
+          if (input) input.value = raw;
+          showToast('QR capturado desde cámara', 'success');
+          stopQrCamera();
+          return;
+        }
+      } catch (error) {
+        console.warn('QR detect error', error);
+      }
+      requestAnimationFrame(scan);
+    };
+    requestAnimationFrame(scan);
+  } catch (error) {
+    showToast(error.message || 'No se pudo iniciar la cámara', 'error');
+  }
+};
+
 const hydrate = async () => {
-  state.view = window.location.pathname === '/login' ? 'login' : 'landing';
-  const token = localStorage.getItem('cmlayer_token');
-  const userRaw = localStorage.getItem('cmlayer_user');
-  if (token) {
-    setToken(token);
-    state.session = { token, user: userRaw ? JSON.parse(userRaw) : null };
+  const sessionData = loadSession();
+  const initialView = initRouter('landing', (view) => {
+    setState({ view });
+    render();
+  });
+  const ghostPref = localStorage.getItem(GHOST_KEY) === '1';
+  setState({
+    view: initialView,
+    ghostMode: ghostPref,
+    session: sessionData.accessToken
+      ? { token: sessionData.accessToken, refreshToken: sessionData.refreshToken, user: sessionData.user }
+      : null
+  });
+  if (sessionData.accessToken) {
     await fetchSessionData();
-    state.view = 'dashboard';
-    window.history.replaceState({}, '', '/');
+    setState({ view: 'dashboard' });
+    navigate('dashboard');
   }
   render();
 };
@@ -349,25 +526,33 @@ hydrate();
 document.addEventListener('click', async (e) => {
   const action = e.target?.dataset?.action;
   if (!action) return;
+  if (action === 'ghost-mode') {
+    const enabled = !getState().ghostMode;
+    localStorage.setItem(GHOST_KEY, enabled ? '1' : '0');
+    setState({ ghostMode: enabled });
+    render();
+    showToast(enabled ? 'Saldos ocultos (ghost mode)' : 'Saldos visibles', 'info');
+    return;
+  }
   if (action === 'mfa') {
     try {
       await mfaApi.request();
       const code = prompt('Ingresa el código MFA (mock 6 dígitos)');
       if (code) {
         await mfaApi.verify(code);
-        alert('MFA verificado');
+        showToast('MFA verificado', 'success');
       }
     } catch (error) {
-      alert(error.message || 'Error MFA');
+      showToast(error.message || 'Error MFA', 'error');
     }
   }
   if (action === 'bind-device') {
     try {
       const name = prompt('Nombre del dispositivo');
       await mfaApi.bindDevice(name || 'device');
-      alert('Dispositivo vinculado (mock)');
+      showToast('Dispositivo vinculado', 'success');
     } catch (error) {
-      alert(error.message || 'Error vinculando dispositivo');
+      showToast(error.message || 'Error vinculando dispositivo', 'error');
     }
   }
 
@@ -377,10 +562,10 @@ document.addEventListener('click', async (e) => {
     try {
       await protectCardApi.freeze(cardId);
       await fetchCards();
-      alert('Tarjeta congelada');
+      showToast('Tarjeta congelada', 'success');
       render();
     } catch (error) {
-      alert(error.message || 'No se pudo congelar la tarjeta');
+      if (!(await handleMfaError(error))) showToast(error.message || 'No se pudo congelar la tarjeta', 'error');
     }
   }
   if (action === 'unfreeze-card') {
@@ -389,11 +574,29 @@ document.addEventListener('click', async (e) => {
     try {
       await protectCardApi.unfreeze(cardId);
       await fetchCards();
-      alert('Tarjeta activada');
+      showToast('Tarjeta activada', 'success');
       render();
     } catch (error) {
-      alert(error.message || 'No se pudo activar la tarjeta');
+      if (!(await handleMfaError(error))) showToast(error.message || 'No se pudo activar la tarjeta', 'error');
     }
+  }
+  if (action === 'pay-installment') {
+    const instId = e.target.dataset.installmentId;
+    if (!instId) return;
+    try {
+      await bnplApi.payInstallment({ installmentId: instId });
+      await fetchBnpl();
+      showToast('Cuota pagada', 'success');
+      render();
+    } catch (error) {
+      if (!(await handleMfaError(error))) showToast(error.message || 'No se pudo pagar la cuota', 'error');
+    }
+  }
+});
+
+document.addEventListener('click', (e) => {
+  if (e.target?.id === 'btn-qr-camera') {
+    startQrCamera();
   }
 });
 
@@ -411,24 +614,35 @@ document.addEventListener('submit', async (e) => {
     try {
       await bnplApi.createOrder(payload);
       await fetchBnpl();
-      alert('BNPL creado');
+      showToast('BNPL creado', 'success');
       render();
     } catch (error) {
-      alert(error.message || 'Error creando BNPL');
+      if (!(await handleMfaError(error))) showToast(error.message || 'Error creando BNPL', 'error');
     }
   }
   if (e.target?.id === 'bnpl-qr-form') {
     e.preventDefault();
     const form = new FormData(e.target);
-    const qrDataRaw = form.get('qrData');
     try {
-      const qrParsed = JSON.parse(qrDataRaw);
-      await scanQrPayload(qrParsed);
-      await createBnplFromQr(qrParsed);
-      alert('BNPL vía QR creado');
+      const merchantId = form.get('merchantId');
+      const amount = Number(form.get('amount') || 0);
+      const currency = form.get('currency') || 'DOP';
+      const description = form.get('description') || 'Compra QR';
+      const expiresMinutes = Number(form.get('expiresMinutes') || 30);
+      const expiresAt = new Date(Date.now() + expiresMinutes * 60 * 1000).toISOString();
+      const generated = await qrApi.generate({
+        merchantId,
+        amount,
+        currency,
+        description,
+        expiresAt
+      });
+      await scanQrPayload(generated);
+      await createBnplFromQr(generated);
+      showToast('BNPL vía QR creado', 'success');
       render();
     } catch (error) {
-      alert(error.message || 'Error con QR BNPL');
+      if (!(await handleMfaError(error))) showToast(error.message || 'Error con QR BNPL', 'error');
     }
   }
   if (e.target?.id === 'qr-scan-form') {
@@ -438,10 +652,10 @@ document.addEventListener('submit', async (e) => {
     try {
       const qrParsed = JSON.parse(qrDataRaw);
       await scanQrPayload(qrParsed);
-      alert('QR válido');
+      showToast('QR válido', 'success');
       render();
     } catch (error) {
-      alert(error.message || 'QR inválido');
+      showToast(error.message || 'QR inválido', 'error');
     }
   }
   if (e.target?.id === 'qr-create-bnpl-form') {
@@ -451,10 +665,11 @@ document.addEventListener('submit', async (e) => {
     try {
       const qrParsed = JSON.parse(qrDataRaw);
       await createBnplFromQr(qrParsed);
-      alert('BNPL creado desde QR');
+      showToast('BNPL creado desde QR', 'success');
       render();
     } catch (error) {
-      alert(error.message || 'Error creando BNPL desde QR');
+      if (!(await handleMfaError(error)))
+        showToast(error.message || 'Error creando BNPL desde QR', 'error');
     }
   }
 });

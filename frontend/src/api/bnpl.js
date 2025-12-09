@@ -13,5 +13,10 @@ export const bnplApi = {
         description,
         qrData
       })
+    }),
+  payInstallment: ({ installmentId, amount }) =>
+    api('/api/bnpl/payments', {
+      method: 'POST',
+      body: JSON.stringify({ installmentId, amount })
     })
 };

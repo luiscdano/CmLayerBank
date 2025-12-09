@@ -10,5 +10,10 @@ export const qrApi = {
     api('/api/qr/create-bnpl', {
       method: 'POST',
       body: JSON.stringify(qrData)
+    }),
+  generate: (payload) =>
+    api('/api/qr/generate', {
+      method: 'POST',
+      body: JSON.stringify(payload)
     })
 };
