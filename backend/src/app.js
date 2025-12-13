@@ -70,11 +70,13 @@ app.use((req, res, next) => {
 const defaultOrigins = [
   'https://cmlayerbank.com',
   'https://www.cmlayerbank.com',
+  'https://api.cmlayerbank.com',
   'https://luiscdano.github.io'
 ];
+// Sanitiza origenes: separa por coma, recorta espacios y elimina comillas envolventes
 const allowedOrigins = (process.env.CORS_ORIGINS || defaultOrigins.join(','))
   .split(',')
-  .map(o => o.trim())
+  .map((o) => o.trim().replace(/^"+|"+$/g, '').replace(/^'+|'+$/g, ''))
   .filter(Boolean);
 
 app.use(
@@ -103,7 +105,8 @@ app.use(
             imgSrc: ["'self'", 'data:', 'https://www.cmlayerbank.com'],
             scriptSrc: ["'self'"],
             styleSrc: ["'self'", "'unsafe-inline'"],
-            connectSrc: ["'self'", process.env.CORS_ORIGINS || 'https://cmlayerbank.com']
+            // Permitir las APIs configuradas en CORS para fetch/AJAX
+            connectSrc: ["'self'", ...allowedOrigins]
           }
         }
       : false,
