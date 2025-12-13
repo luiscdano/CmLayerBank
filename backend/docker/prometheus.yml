@@ -8,7 +8,7 @@ scrape_configs:
     metrics_path: /metrics
     static_configs:
       - targets:
-          - docker-api-1:4000
+          - 172.18.0.5:4000
         labels:
           service: api
 
@@ -16,7 +16,7 @@ scrape_configs:
     metrics_path: /metrics
     static_configs:
       - targets:
-          - docker-worker-1:9091
+          - 172.18.0.4:9091
         labels:
           service: worker
 

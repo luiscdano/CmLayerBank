@@ -53,6 +53,7 @@ import db from './infrastructure/database/client.js';
 import { get as redisGet } from './infrastructure/redis/client.js';
 
 const app = express();
+app.set('trust proxy', 1);
 
 // Request ID para trazabilidad
 app.use((req, res, next) => {
@@ -80,7 +81,13 @@ app.use(
   cors({
     origin: allowedOrigins,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
+    // Permit device headers used for LayerShield/device binding
+    allowedHeaders: [
+      'Content-Type',
+      'Authorization',
+      'x-device-id',
+      'x-device-fingerprint'
+    ],
     credentials: false
   })
 );
