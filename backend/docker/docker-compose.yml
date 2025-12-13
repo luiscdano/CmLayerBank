@@ -8,17 +8,17 @@ services:
       - "4000:4000"
     environment:
       - PORT=4000
-      - DATABASE_URL=postgres://cmlayer:cmlayer@db:5432/cmlayerbank
-      - REDIS_URL=redis://redis:6379
-      - JWT_SECRET=super-secure-secret
-      - CORS_ORIGINS=https://api.cmlayerbank.com,https://cmlayerbank.com,https://www.cmlayerbank.com
-      - QR_SECRET=qr-secret
-      - BNPL_SCORE_MIN=450
-      - BNPL_HIGH_RISK_THRESHOLD=3000
-      - RECAPTCHA_SECRET=6LfWJiYsAAAAAFt4kIjfdP9XawNMrAZITnFcYgMd
-      - MAIL_FROM=CmLayerBank <no-reply@cmlayerbank.com>
-      - CONTACT_TO=luiscdano@gmail.com
-      - RESEND_API_KEY=re_eCbFjCY9_PUd18pv3ucnd17fZbXKkcxqC
+      - DATABASE_URL=${DATABASE_URL:-postgres://cmlayer:cmlayer@db:5432/cmlayerbank}
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379}
+      - JWT_SECRET=${JWT_SECRET:?set-jwt-secret}
+      - CORS_ORIGINS=${CORS_ORIGINS:-https://api.cmlayerbank.com,https://cmlayerbank.com,https://www.cmlayerbank.com}
+      - QR_SECRET=${QR_SECRET:-define-qr-secret}
+      - BNPL_SCORE_MIN=${BNPL_SCORE_MIN:-450}
+      - BNPL_HIGH_RISK_THRESHOLD=${BNPL_HIGH_RISK_THRESHOLD:-3000}
+      - RECAPTCHA_SECRET=${RECAPTCHA_SECRET:-}
+      - MAIL_FROM=${MAIL_FROM:-}
+      - CONTACT_TO=${CONTACT_TO:-}
+      - RESEND_API_KEY=${RESEND_API_KEY:-}
 
     depends_on:
       - db

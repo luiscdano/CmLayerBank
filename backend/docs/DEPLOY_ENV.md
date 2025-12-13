@@ -5,6 +5,8 @@
 - DATABASE_SSL (true/false)
 - REDIS_URL
 - JWT_SECRET
+- ADMIN_EMAIL (seed admin en deploy si no se crea manualmente)
+- ADMIN_PASSWORD (solo para siembra inicial; rotar y no commitear)
 - PORT (default 4000)
 - APP_NAME (opcional)
 - CORS_ORIGINS (dominios permitidos)
