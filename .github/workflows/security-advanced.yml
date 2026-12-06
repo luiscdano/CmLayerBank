@@ -159,7 +159,7 @@ jobs:
           set -euo pipefail
           if ! command -v osqueryi >/dev/null 2>&1; then
             sudo apt-get update -y
-            sudo apt-get install -y osquery
+            sudo apt-get install -y osquery || echo "osquery no disponible; se usa el escaneo de respaldo"
           fi
 
           echo "## Postinstall scripts detectados" > malware-scan-report.txt
@@ -173,7 +173,7 @@ jobs:
           find node_modules -type f -perm -111 -maxdepth 4 -print0 | xargs -0 -I{} head -n 1 {} 2>/dev/null | grep -E 'shai|curl|wget|bash -c' || true
 
           echo -e "\n## Osquery hash sample" >> malware-scan-report.txt
-          osqueryi --json "select path, sha1 from hash where directory like 'node_modules%' limit 25;" >> malware-scan-report.txt || true
+          command -v osqueryi >/dev/null && osqueryi --json "select path, sha1 from hash where directory like 'node_modules%' limit 25;" >> malware-scan-report.txt || true
 
       - name: Publicar malware scan
         uses: actions/upload-artifact@v4
