@@ -262,7 +262,7 @@ jobs:
       - name: Run unit tests (BNPL + QR)
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/cmlayerbank_test
-        run: npm test -- --runInBand --testPathPattern=unit
+        run: npm test -- --runInBand --testPathPatterns=unit
 
   notify:
     name: Notify on Failure (PR)
