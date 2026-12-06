@@ -16,9 +16,11 @@ jobs:
           node-version: 20
       - name: Actualizar dependencias vulnerables
         run: |
-          npm install --ignore-scripts --no-audit
-          npm audit fix --omit=dev --ignore-scripts || true
-          npm audit --omit=dev || true
+          npm install --ignore-scripts --no-audit --legacy-peer-deps
+          npm audit fix --ignore-scripts --legacy-peer-deps || true
+          rm -rf node_modules && npm ci --ignore-scripts --no-audit
+          npm audit --omit=dev
+          npm test
       - name: Commit lock actualizado
         run: |
           git config user.name "github-actions[bot]"
