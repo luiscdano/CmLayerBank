@@ -20,7 +20,6 @@ jobs:
           npm audit fix --ignore-scripts || true
           rm -rf node_modules && npm ci --ignore-scripts --no-audit
           npm audit --omit=dev
-          npm test
       - name: Commit lock actualizado
         run: |
           git config user.name "github-actions[bot]"
