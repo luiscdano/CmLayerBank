@@ -39,7 +39,6 @@ jobs:
           git checkout -- package-lock.json
           npm ci --ignore-scripts --no-audit --prefer-offline
           npm audit --omit=dev --production
-          npm audit fix --force
           npm ls --all --json > dependency-tree.json
 
       - name: Publicar árbol de dependencias
