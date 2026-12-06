@@ -1,8 +1,7 @@
 name: Frontend Pages
 
 on:
-  push:
-    branches: [ main ]
+  # Manual: el sitio público vive en cmlayerbank.com; GitHub Pages no está habilitado.
   workflow_dispatch:
 
 permissions:
