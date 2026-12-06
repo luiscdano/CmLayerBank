@@ -20,8 +20,6 @@ CmLayerBank es un **neobanco conceptual** que busca un nuevo estándar en banca 
 
 ---
 
----
-
 ## 📑 Índice General
 1. Visión general
 2. Arquitectura del proyecto
@@ -189,7 +187,7 @@ Los neobancos líderes a nivel mundial comparten características estructurales 
 - Experiencias transparentes y centradas en el usuario
 
 CmLayerBank adopta estas capacidades como base conceptual, pero agrega innovaciones específicas para un mercado con:
-- Bretas en digitalización
+- Brechas en digitalización
 - Necesidad de inclusión financiera
 - Dependencia de remesas
 - Poca disponibilidad de herramientas avanzadas
